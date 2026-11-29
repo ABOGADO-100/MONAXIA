@@ -306,6 +306,31 @@ function buildWaveBalanceDiagnostics(playerGrowth=1){
   });
 }
 
+function buildWaveBalanceSummary(playerGrowth=1){
+  return buildWaveBalanceDiagnostics(playerGrowth).map(r=>({
+    wave:r.wave,kind:r.kind,enemies:r.totalEnemies,
+    totalHp:Math.round(r.totalHp*10)/10,
+    totalAttack:Math.round(r.totalAttack*10)/10,
+    totalAttackPressure:Math.round(r.totalAttackPressure*10)/10,
+    hpRatio:Math.round(r.hpRatio*100)/100,
+    attackRatio:Math.round(r.attackRatio*100)/100,
+    attackPressureRatio:Math.round(r.attackPressureRatio*100)/100,
+    warnings:[...r.warnings]
+  }));
+}
+
+function formatWaveBalanceReport(playerGrowth=1){
+  const rows=buildWaveBalanceSummary(playerGrowth);
+  const header="WAVE | TYPE | ENEMIES | TOTAL HP | TOTAL ATK | ATK PRESSURE | HP x | ATK x | PRESSURE x | WARNINGS";
+  const lines=rows.map(r=>[
+    String(r.wave).padStart(2,"0"),String(r.kind).padEnd(6," "),String(r.enemies).padStart(3," "),
+    String(r.totalHp).padStart(8," "),String(r.totalAttack).padStart(9," "),String(r.totalAttackPressure).padStart(13," "),
+    r.hpRatio.toFixed(2).padStart(4," "),r.attackRatio.toFixed(2).padStart(5," "),r.attackPressureRatio.toFixed(2).padStart(9," "),
+    r.warnings.join(",")||"-"
+  ].join(" | "));
+  return [header,...lines].join("\n");
+}
+
 function validateWaveData() {
   const errors=[];
   const lastUse={};
@@ -374,5 +399,5 @@ function getWaveBalanceReport(wave,playerGrowth=1){
   return {wave,kind:w.kind,compositions:[...w.compositions],counts,enemies,totalEnemies,totalHp,totalAttack,totalAttackPressure,maxSimultaneous:w.maxSimultaneous??(w.kind==="mass"?[30,50]:[4,5])};
 }
 
-const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,growthCurveValue,getEnemyWaveStats,getWaveBalanceReport,buildWaveBalanceDiagnostics,validateWaveData};
+const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,growthCurveValue,getEnemyWaveStats,getWaveBalanceReport,buildWaveBalanceDiagnostics,buildWaveBalanceSummary,formatWaveBalanceReport,validateWaveData};
 })();
