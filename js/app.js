@@ -176,14 +176,15 @@ function updateEnemyAttacks(dt){
   for(const e of state.enemies){
     const dist=Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y);
     if((e.type==="bossH"||e.type==="bossS")&&e.hp<e.maxHp*.5&&!e.phaseTriggered){e.phaseTriggered=true;e.defense*=.7;e.specialCooldown=1;flash("BOSS // SECOND PHASE");}
-    if(e.type==="bossS"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){e.specialCooldown=5;bossSpecial(e);continue}
+    if(e.type==="bossS"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){e.specialCooldown=5;bossSpecial(e);const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:300,damage:e.attack*2,type:e.type,kind:"charge"});flash("SHOOTING BOSS // CHARGE");continue}
     if(e.type==="bossH"&&e.specialCooldown<=0){e.specialCooldown=6;bossSpecial(e);continue}
+    if(e.type==="bossM"&&e.hp<e.maxHp*.5&&!e.phaseTriggered){e.phaseTriggered=true;e.defense*=.7;e.attack*=1.5;e.splitCount=3;flash("MELEE BOSS // SPLIT");for(let i=0;i<3;i++){const child={...e,type:"bossM",x:e.x+(i-1)*12,y:e.y+((i%2)*10-5),hp:e.maxHp*.28,maxHp:e.maxHp*.28,r:9,defense:e.defense*.8,attack:e.attack*.7,splitCount:0,phaseTriggered:true,attackCooldown:.5,specialCooldown:99};state.enemies.push(child)}const idx=state.enemies.indexOf(e);if(idx>=0)state.enemies.splice(idx,1);continue}
     if(e.range>0){e.attackCooldown-=dt;if(e.attackCooldown<=0&&dist<=e.range+30){fireEnemy(e);e.attackCooldown=randBetween(e.type.startsWith("elite")?.8:1.2,e.type.startsWith("elite")?1.4:2.2);}}
     if((e.type==="heavy"||e.type==="bossH")&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){e.specialCooldown=4;for(let i=0;i<3;i++){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(Math.random()-.5)*.3;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:170,damage:e.attack*.7,type:e.type,kind:"interceptable"});}}
   }
   for(const p of [...state.enemyProjectiles]){
     p.x+=p.dx*p.speed*dt;p.y+=p.dy*p.speed*dt;
-    if(Math.hypot(p.x-PLAYER.x,p.y-PLAYER.y)<7){damagePlayer(p.damage,p.kind==="charge"?"bossCharge":"ranged");state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);continue}
+    if(Math.hypot(p.x-PLAYER.x,p.y-PLAYER.y)<7){if(p.kind==="charge"&&state.defense.barrier>0){state.defense.barrier--;flash("BARRIER // CHARGE BLOCKED")}else damagePlayer(p.damage,p.kind==="charge"?"bossCharge":"ranged");state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);continue}
     if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);
   }
 }
