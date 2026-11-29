@@ -194,10 +194,6 @@ function enemyBasicAttack(e){
     if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<=data.range+(e.r||5)){
       damagePlayer(e.attack*(data.damage??1),"melee");
     }
-  }else if(data.type==="self"){
-    if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<=data.range+(e.r||5)){
-      triggerSelfDestruct(e);
-    }
   }
 }
 function fireEnemy(e,damage=e.attack,speed=enemyProjectileSpeed(e),kind="ranged"){
