@@ -288,6 +288,20 @@ const WAVE_DATA = [
 
 function growthCurveValue(curve,wave){const base=curve?.base??0;const perWave=curve?.perWave??0;return base+Math.max(0,wave-1)*perWave;}
 
+function buildWaveBalanceDiagnostics(playerGrowth=1){
+  const reports=WAVE_DATA.map(w=>getWaveBalanceReport(w.wave,playerGrowth)).filter(Boolean);
+  return reports.map((report,i)=>{
+    const prev=reports[i-1];
+    const hpRatio=prev&&prev.totalHp>0?report.totalHp/prev.totalHp:1;
+    const attackRatio=prev&&prev.totalAttack>0?report.totalAttack/prev.totalAttack:1;
+    const warnings=[];
+    if(i>0&&hpRatio>2.5)warnings.push("TOTAL_HP_SPIKE");
+    if(i>0&&attackRatio>2.5)warnings.push("TOTAL_ATTACK_SPIKE");
+    if(report.kind==="mass"&&report.totalHp<=0)warnings.push("EMPTY_MASS_WAVE");
+    return {...report,hpRatio,attackRatio,warnings};
+  });
+}
+
 function validateWaveData() {
   const errors=[];
   const lastUse={};
@@ -348,5 +362,5 @@ function getWaveBalanceReport(wave,playerGrowth=1){
   return {wave,kind:w.kind,compositions:[...w.compositions],counts,enemies,totalHp,totalAttack,maxSimultaneous:w.maxSimultaneous??(w.kind==="mass"?[30,50]:[4,5])};
 }
 
-const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,growthCurveValue,getEnemyWaveStats,getWaveBalanceReport,validateWaveData};
+const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,growthCurveValue,getEnemyWaveStats,getWaveBalanceReport,buildWaveBalanceDiagnostics,validateWaveData};
 })();
