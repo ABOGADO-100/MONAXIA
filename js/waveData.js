@@ -123,6 +123,20 @@ const COMPOSITIONS = {
       [{enemy:"medium",count:2},{enemy:"fast",count:4}]
     ]
   },
+  "終盤護衛構築1": {
+    firstWave:23,
+    phases:[
+      [{enemy:"heavy",count:1},{enemy:"air",count:5},{enemy:"ground",count:7},{enemy:"eliteS",count:1}],
+      [{enemy:"large",count:2},{enemy:"slow",count:2},{enemy:"medium",count:3},{enemy:"small",count:7},{enemy:"fast",count:3}]
+    ]
+  },
+  "終盤決戦構築1": {
+    firstWave:24,
+    phases:[
+      [{enemy:"large",count:4},{enemy:"heavy",count:2},{enemy:"ground",count:2},{enemy:"medium",count:3}],
+      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"fast",count:5},{enemy:"small",count:12}]
+    ]
+  },
   "高速突破構築1": {
     firstWave:5,
     phases:[
@@ -172,6 +186,13 @@ const COMPOSITIONS = {
       [{enemy:"large",count:2},{enemy:"air",count:4}]
     ]
   },
+  "終盤防空突破構築1": {
+    firstWave:16,
+    phases:[
+      [{enemy:"air",count:6},{enemy:"heavy",count:1},{enemy:"ground",count:3}],
+      [{enemy:"large",count:1},{enemy:"air",count:2},{enemy:"fast",count:1}]
+    ]
+  },
   "プレイヤーキラー3": {
     firstWave:11,
     phases:[
@@ -198,6 +219,13 @@ const COMPOSITIONS = {
     phases:[
       [{enemy:"ground",count:10},{enemy:"air",count:8}],
       [{enemy:"eliteS",count:1},{enemy:"ground",count:6},{enemy:"air",count:6}]
+    ]
+  },
+  "終盤弾幕構築1": {
+    firstWave:21,
+    phases:[
+      [{enemy:"ground",count:8},{enemy:"air",count:7}],
+      [{enemy:"ground",count:7},{enemy:"air",count:7},{enemy:"eliteS",count:1}]
     ]
   },
   "突破阻止構築0": {
@@ -242,6 +270,13 @@ const COMPOSITIONS = {
       [{enemy:"eliteS",count:1},{enemy:"air",count:4}]
     ]
   },
+  "終盤総合構築1": {
+    firstWave:22,
+    phases:[
+      [{enemy:"eliteS",count:1},{enemy:"heavy",count:1},{enemy:"large",count:1},{enemy:"fast",count:4},{enemy:"air",count:2}],
+      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"large",count:1},{enemy:"fast",count:2},{enemy:"air",count:2}]
+    ]
+  },
   "重装ボス構築1": {
     firstWave:25,
     phases:[
@@ -281,15 +316,15 @@ const WAVE_DATA = [
   {wave:13,kind:"mass",compositions:["重装護衛構築1","防空突破構築1"]},
   {wave:14,kind:"normal",compositions:["鈍足構築1"]},
   {wave:15,kind:"mass",compositions:["プレイヤーキラー3"]},
-  {wave:16,kind:"normal",compositions:["防空突破構築1"]},
+  {wave:16,kind:"normal",compositions:["終盤防空突破構築1"]},
   {wave:17,kind:"normal",compositions:["総合混成構築0"]},
   {wave:18,kind:"mass",compositions:["エリート護衛構築1","弾幕構築1"]},
   {wave:19,kind:"normal",compositions:["突破阻止構築0"]},
   {wave:20,kind:"normal",compositions:["エリート強襲構築1"]},
-  {wave:21,kind:"mass",compositions:["弾幕構築1","射撃型構築0"]},
-  {wave:22,kind:"normal",compositions:["終盤混成構築1"]},
-  {wave:23,kind:"mass",compositions:["エリート護衛構築1","鈍足構築1","終盤自爆包囲構築1"]},
-  {wave:24,kind:"mass",compositions:["プレイヤーキラー1","弾幕構築1"]},
+  {wave:21,kind:"mass",compositions:["終盤弾幕構築1"]},
+  {wave:22,kind:"normal",compositions:["終盤総合構築1"]},
+  {wave:23,kind:"mass",compositions:["終盤護衛構築1"]},
+  {wave:24,kind:"mass",compositions:["終盤決戦構築1"]},
   {wave:25,kind:"boss",compositions:["重装ボス構築1","射撃ボス構築1","近接ボス構築1"],bossRandom:true}
 ];
 
