@@ -161,6 +161,42 @@ function burst(x,y,n){for(let i=0;i<n;i++)state.particles.push({x,y,vx:(Math.ran
 function reloadSeconds(){const r=effectiveStat(state.playerStats.reload);return clamp(1.8*(50/r),.25,4);}
 function damagePlayer(raw,type){let damage=raw;const reduction=(type==="melee"?state.abilities.meleeReduction:state.abilities.shootReduction);damage*=1-reduction/100;if(state.defense.barrier>0&&type!=="slow"&&type!=="bossCharge"){state.defense.barrier--;flash("BARRIER // BLOCKED");return;}state.hp-=damage;flash("BASE DAMAGE -"+Math.ceil(damage));if(state.hp<=0){if(!state.defense.revivalUsed&&state.defense.revivalLevel>0){state.defense.revivalUsed=true;state.hp=state.maxHp*state.defense.revivalLevel/100;flash("REVIVAL // "+state.defense.revivalLevel+"% HP");}else endGame(false)}}
 function fireEnemy(e,damage=e.attack,speed=110,kind="ranged"){const angle=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(angle),dy:Math.sin(angle),speed,damage,type:e.type,kind});}
+function eliteAttack(e){
+  if(e.type==="eliteS"){
+    const pattern=e.attackPattern=(e.attackPattern||0)%3;
+    e.attackPattern++;
+    if(pattern===0){
+      fireEnemy(e,e.attack,180,"eliteLaser");
+      flash("ELITE SHOOTER // LASER");
+    }else if(pattern===1){
+      e.beamWarning=.35;
+      e.beamAngle=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
+      flash("ELITE SHOOTER // BEAM WARNING");
+    }else{
+      for(let i=0;i<4;i++){
+        const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(i-1.5)*.12;
+        state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:145,damage:e.attack*.35,type:e.type,kind:"interceptable",hp:1,interceptable:true});
+      }
+      flash("ELITE SHOOTER // MISSILES");
+    }
+  }else if(e.type==="eliteM"){
+    const pattern=e.attackPattern=(e.attackPattern||0)%3;
+    e.attackPattern++;
+    if(pattern===0){
+      e.swordWarning=.25;
+      flash("ELITE MELEE // SWORD BEAM");
+    }else if(pattern===1){
+      e.slashCount=3;
+      e.slashTimer=.15;
+      flash("ELITE MELEE // SLASH COMBO");
+    }else{
+      e.thrustWarning=.35;
+      const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
+      e.thrustDx=Math.cos(a);e.thrustDy=Math.sin(a);
+      flash("ELITE MELEE // THRUST WARNING");
+    }
+  }
+}
 function bossSpecial(e){
   if(e.type==="bossH"){
     for(let i=0;i<3;i++){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(i-1)*.12;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:190,damage:e.attack*.65,type:e.type,kind:"tripleLaser"});}
@@ -187,6 +223,54 @@ function updateEnemyAttacks(dt){
       continue
     }
     if(e.type==="bossH"&&e.specialCooldown<=0){e.specialCooldown=6;bossSpecial(e);continue}
+    if(e.type==="eliteS"&&e.beamWarning){
+      e.beamWarning-=dt;
+      if(e.beamWarning<=0){
+        const a=e.beamAngle,dx=Math.cos(a),dy=Math.sin(a);
+        const ex=PLAYER.x-e.x,ey=PLAYER.y-e.y,along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
+        if(along>=0&&perp<=7)damagePlayer(e.attack*1.15,"ranged");
+        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:.25,enemyBeam:true,dx,dy});
+      }
+      continue
+    }
+    if(e.type==="eliteM"&&e.swordWarning){
+      e.swordWarning-=dt;
+      if(e.swordWarning<=0){
+        const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x),dx=Math.cos(a),dy=Math.sin(a);
+        const ex=PLAYER.x-e.x,ey=PLAYER.y-e.y,along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
+        if(along>=0&&along<=48&&perp<=10)damagePlayer(e.attack*1.1,"melee");
+        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:.2,enemySword:true,dx,dy});
+      }
+      continue
+    }
+    if(e.type==="eliteM"&&e.slashTimer!==undefined){
+      e.slashTimer-=dt;
+      if(e.slashTimer<=0){
+        if(e.slashCount>0){
+          if(dist<=44)damagePlayer(e.attack*.55,"melee");
+          e.slashCount--;
+          if(e.slashCount>0)e.slashTimer=.16;
+          else delete e.slashTimer;
+        }else delete e.slashTimer;
+      }
+      continue
+    }
+    if(e.type==="eliteM"&&e.thrustWarning){
+      e.thrustWarning-=dt;
+      if(e.thrustWarning<=0){
+        e.thrustInvulnerable=false;
+        e.thrustTimer=.28;e.thrustSpeed=420;
+      }
+      continue
+    }
+    if(e.type==="eliteM"&&e.thrustTimer){
+      e.thrustTimer-=dt;e.x+=e.thrustDx*e.thrustSpeed*dt;e.y+=e.thrustDy*e.thrustSpeed*dt;
+      if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<10){
+        damagePlayer(e.attack*1.35,"melee");e.thrustTimer=0;e.thrustSpeed=0;continue
+      }
+      if(e.thrustTimer<=0)e.thrustSpeed=0;
+      continue
+    }
     if(e.type==="bossM"&&e.hp<e.maxHp*.5&&!e.phaseTriggered){
       e.phaseTriggered=true;e.defense*=.7;e.attack*=1.5;
       flash("MELEE BOSS // SPLIT");
@@ -196,7 +280,14 @@ function updateEnemyAttacks(dt){
       }
       const idx=state.enemies.indexOf(e);if(idx>=0)state.enemies.splice(idx,1);continue
     }
-    if(e.range>0){e.attackCooldown-=dt;if(e.attackCooldown<=0&&dist<=e.range+30){fireEnemy(e);e.attackCooldown=randBetween(e.type.startsWith("elite")?.8:1.2,e.type.startsWith("elite")?1.4:2.2);}}
+    if(e.range>0){
+      e.attackCooldown-=dt;
+      if(e.attackCooldown<=0&&dist<=e.range+30){
+        if(e.type==="eliteS"||e.type==="eliteM")eliteAttack(e);
+        else fireEnemy(e);
+        e.attackCooldown=randBetween(e.type.startsWith("elite")?.8:1.2,e.type.startsWith("elite")?1.4:2.2);
+      }
+    }
     if((e.type==="heavy"||e.type==="bossH")&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){e.specialCooldown=4;for(let i=0;i<3;i++){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(Math.random()-.5)*.3;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:170,damage:e.attack*.7,type:e.type,kind:"interceptable"});}}
   }
   for(const p of [...state.enemyProjectiles]){
@@ -248,7 +339,13 @@ for(const s of [...state.shots]){
     s.dx=s.dx*(1-turn)+(tx/d)*turn;s.dy=s.dy*(1-turn)+(ty/d)*turn;
     const l=Math.hypot(s.dx,s.dy)||1;s.dx/=l;s.dy/=l;
   }
-  const step=s.speed*dt;s.x+=s.dx*step;s.y+=s.dy*step;let impacted=null;for(const e of state.enemies){if(s.hitTargets.includes(e))continue;if(Math.hypot(e.x-s.x,e.y-s.y)<7){impacted=e;break}}if(impacted){
+  const step=s.speed*dt;s.x+=s.dx*step;s.y+=s.dy*step;
+  if(s.type==="hero"){
+    let intercepted=null;
+    for(const p of state.enemyProjectiles){if(p.interceptable&&Math.hypot(p.x-s.x,p.y-s.y)<7){intercepted=p;break}}
+    if(intercepted){state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(intercepted),1);burst(intercepted.x,intercepted.y,4);state.shots.splice(state.shots.indexOf(s),1);continue}
+  }
+  let impacted=null;for(const e of state.enemies){if(s.hitTargets.includes(e))continue;if(Math.hypot(e.x-s.x,e.y-s.y)<7){impacted=e;break}}if(impacted){
     if(s.type==="subRocket"){
       for(const e of [...state.enemies])if(Math.hypot(e.x-impacted.x,e.y-impacted.y)<=s.radius)hit(e,s.damage,0);
       burst(impacted.x,impacted.y,18);
@@ -268,7 +365,16 @@ ctx.lineWidth=30;ctx.strokeStyle="#b8c8d2";ctx.beginPath();ctx.moveTo(path[0].x,
 ctx.lineWidth=2;ctx.strokeStyle="#6f8798";ctx.stroke();drawBase(24,PLAYER.y);drawHero(PLAYER.x,PLAYER.y);
 for(const e of state.enemies)drawEnemy(e);for(const s of state.shots)drawShot(s);for(const p of state.enemyProjectiles){ctx.fillStyle=p.kind==="missile"||p.kind==="interceptable"?"#f0c84b":p.kind==="beam"||p.kind==="tripleLaser"?"#39a96b":"#d94b4b";ctx.fillRect(p.x|0,p.y|0,p.kind==="beam"?6:3,p.kind==="beam"?2:3)}
 for(const p of state.particles){
-  if(p.beam){
+  if(p.enemyBeam||p.enemySword){
+    ctx.save();
+    ctx.strokeStyle=p.enemyBeam?"#39a96b":"#d94b4b";
+    ctx.lineWidth=p.enemyBeam?5:4;
+    ctx.globalAlpha=Math.max(0,p.life/(p.enemyBeam?.25:.2));
+    ctx.beginPath();
+    ctx.moveTo(p.x,p.y);
+    ctx.lineTo(p.x+p.dx*(p.enemyBeam?700:48),p.y+p.dy*(p.enemyBeam?700:48));
+    ctx.stroke();ctx.restore();
+  }else if(p.beam){
     ctx.save();ctx.strokeStyle="#39a96b";ctx.lineWidth=4;ctx.globalAlpha=Math.max(0,p.life/.35);
     ctx.beginPath();ctx.moveTo(PLAYER.x,PLAYER.y);ctx.lineTo(PLAYER.x+p.dx*700,PLAYER.y+p.dy*700);ctx.stroke();ctx.restore();
   }else{ctx.fillStyle="#f0c84b";ctx.fillRect(p.x|0,p.y|0,2,2)}
@@ -280,6 +386,15 @@ function drawEnemy(e){
     ctx.save();ctx.globalAlpha=.35+.3*Math.sin(performance.now()/35);
     ctx.strokeStyle="#d94b4b";ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,e.selfDestructRadius,0,Math.PI*2);ctx.stroke();
     ctx.restore();
+  }
+  if(e.beamWarning){
+    const a=e.beamAngle||0;ctx.save();ctx.globalAlpha=.3+.2*Math.sin(performance.now()/40);ctx.strokeStyle="#39a96b";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*700,e.y+Math.sin(a)*700);ctx.stroke();ctx.restore();
+  }
+  if(e.swordWarning){
+    const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);ctx.save();ctx.globalAlpha=.35+.2*Math.sin(performance.now()/35);ctx.strokeStyle="#d94b4b";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*48,e.y+Math.sin(a)*48);ctx.stroke();ctx.restore();
+  }
+  if(e.thrustWarning){
+    const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);ctx.save();ctx.globalAlpha=.4+.2*Math.sin(performance.now()/30);ctx.strokeStyle="#d94b4b";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*180,e.y+Math.sin(a)*180);ctx.stroke();ctx.restore();
   }
   if(e.chargeWarning>0){
     const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
