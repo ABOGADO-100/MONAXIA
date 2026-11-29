@@ -56,7 +56,6 @@ function statRatio(key){return effectiveStat(getStatValue(key))/effectiveStat(st
 function formatStat(key){return Math.round(getStatValue(key)*100)/100}
 function playerGrowthMultiplier(){let sum=0;for(const key of STAT_KEYS)sum+=effectiveStat(state.playerStats[key])/effectiveStat(state.runStartStats[key]);return sum/STAT_KEYS.length}
 function enemyGrowthCorrection(){return 1+(playerGrowthMultiplier()-1)*.5}
-function enemyGrowthValue(type,key,base,wave){const d=window.MONAXIA_WAVES?.ENEMY_TYPES?.[type];const g=d?.growth?.[key]??1;return base*(1+(wave-1)*0.0)*g}
 function chooseWaveConfig(wave){if(!window.MONAXIA_WAVES)return null;const data=window.MONAXIA_WAVES.WAVE_DATA;if(wave<=data.length)return JSON.parse(JSON.stringify(data[wave-1]));const late=data.slice(20,24);const base=JSON.parse(JSON.stringify(late[(wave-26)%late.length]));base.wave=wave;base.kind=wave%5===0?"boss":"mass";if(base.kind==="boss")base.compositions=["重装ボス構築1","射撃ボス構築1","近接ボス構築1"];return base}
 function buildPhaseQueue(config,phaseIndex){const entries=[];for(const name of config.compositions){const c=window.MONAXIA_WAVES.COMPOSITIONS[name];const phase=c.phases[phaseIndex]||[];for(const e of phase)entries.push({...e});}
 const raw=[];for(const entry of entries){const def=window.MONAXIA_WAVES.ENEMY_TYPES[entry.enemy];for(let i=0;i<entry.count;i++)raw.push({enemy:entry.enemy,delay:randBetween(def.interval[0],def.interval[1])});}
