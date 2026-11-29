@@ -294,11 +294,15 @@ function buildWaveBalanceDiagnostics(playerGrowth=1){
     const prev=reports[i-1];
     const hpRatio=prev&&prev.totalHp>0?report.totalHp/prev.totalHp:1;
     const attackRatio=prev&&prev.totalAttack>0?report.totalAttack/prev.totalAttack:1;
+    const attackPressureRatio=prev&&prev.totalAttackPressure>0?report.totalAttackPressure/prev.totalAttackPressure:1;
+    const enemyCountRatio=prev&&prev.totalEnemies>0?report.totalEnemies/prev.totalEnemies:1;
     const warnings=[];
     if(i>0&&hpRatio>2.5)warnings.push("TOTAL_HP_SPIKE");
     if(i>0&&attackRatio>2.5)warnings.push("TOTAL_ATTACK_SPIKE");
+    if(i>0&&attackPressureRatio>2.5)warnings.push("ATTACK_PRESSURE_SPIKE");
+    if(i>0&&enemyCountRatio>2.5)warnings.push("ENEMY_COUNT_SPIKE");
     if(report.kind==="mass"&&report.totalHp<=0)warnings.push("EMPTY_MASS_WAVE");
-    return {...report,hpRatio,attackRatio,warnings};
+    return {...report,hpRatio,attackRatio,attackPressureRatio,enemyCountRatio,warnings};
   });
 }
 
@@ -337,7 +341,13 @@ function getEnemyWaveStats(type,wave,playerGrowth=1){
   const hp=d.hp*growthCurveValue(d.growthCurve?.hp,wave)*correction*(d.growth?.hp??1);
   const attack=d.attack*growthCurveValue(d.growthCurve?.attack,wave)*correction*(d.growth?.attack??1);
   const defense=d.defense+growthCurveValue(d.growthCurve?.defense,wave)*(d.growth?.defense??1);
-  return {type,wave,hp,attack,defense,attackInterval:d.attackInterval};
+  const attackIntervalSeconds=clampAttackIntervalSeconds(d.attackInterval);
+  const attackPressure=d.damageType==="self"?attack:attack/attackIntervalSeconds;
+  return {type,wave,hp,attack,defense,attackInterval:d.attackInterval,attackIntervalSeconds,attackPressure};
+}
+
+function clampAttackIntervalSeconds(frames){
+  return Math.max(.05,Math.min(3,(frames??60)/60));
 }
 
 function getWaveBalanceReport(wave,playerGrowth=1){
@@ -350,16 +360,18 @@ function getWaveBalanceReport(wave,playerGrowth=1){
     for(const phase of c.phases)for(const entry of phase)counts[entry.enemy]=(counts[entry.enemy]??0)+entry.count;
   }
   const enemies=[];
-  let totalHp=0,totalAttack=0;
+  let totalHp=0,totalAttack=0,totalAttackPressure=0,totalEnemies=0;
   for(const [type,count] of Object.entries(counts)){
     const s=getEnemyWaveStats(type,wave,playerGrowth);
     if(!s)continue;
-    const row={...s,count,totalHp:s.hp*count,totalAttack:s.attack*count};
+    const row={...s,count,totalHp:s.hp*count,totalAttack:s.attack*count,totalAttackPressure:s.attackPressure*count};
     enemies.push(row);
+    totalEnemies+=count;
     totalHp+=row.totalHp;
     totalAttack+=row.totalAttack;
+    totalAttackPressure+=row.totalAttackPressure;
   }
-  return {wave,kind:w.kind,compositions:[...w.compositions],counts,enemies,totalHp,totalAttack,maxSimultaneous:w.maxSimultaneous??(w.kind==="mass"?[30,50]:[4,5])};
+  return {wave,kind:w.kind,compositions:[...w.compositions],counts,enemies,totalEnemies,totalHp,totalAttack,totalAttackPressure,maxSimultaneous:w.maxSimultaneous??(w.kind==="mass"?[30,50]:[4,5])};
 }
 
 const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,growthCurveValue,getEnemyWaveStats,getWaveBalanceReport,buildWaveBalanceDiagnostics,validateWaveData};
