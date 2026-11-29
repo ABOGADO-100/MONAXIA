@@ -247,13 +247,13 @@ function updateEnemyAttacks(dt){
   for(const e of state.enemies){
     const dist=Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y);
     if(e.dissipateTimer!==undefined){e.dissipateTimer-=dt;if(e.dissipateTimer<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);continue}}
-    if(e.chargeWarning){e.chargeWarning-=dt;if(e.chargeWarning<=0){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);e.chargeInvulnerable=true;e.chargeTimer=.65;e.chargeSpeed=520;e.chargeDx=Math.cos(a);e.chargeDy=Math.sin(a);flash("SHOOTING BOSS // CHARGE");}continue}
-    if(e.chargeInvulnerable){e.chargeTimer-=dt;e.x+=e.chargeDx*e.chargeSpeed*dt;e.y+=e.chargeDy*e.chargeSpeed*dt;if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<10){if(state.defense.barrier>0){state.defense.barrier--;flash("BARRIER // CHARGE BLOCKED")}else damagePlayer(e.attack*2,"bossCharge");e.chargeInvulnerable=false;e.chargeSpeed=0;e.chargeTimer=0;continue}if(e.chargeTimer<=0){e.chargeInvulnerable=false;e.chargeSpeed=0}continue}
+    if(e.chargeWarning){e.chargeWarning-=dt;if(e.chargeWarning<=0){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x),charge=enemySpecialData(e)?.charge||{};e.chargeInvulnerable=true;e.chargeTimer=charge.duration??.65;e.chargeSpeed=charge.speed??520;e.chargeDamage=charge.damage??2;e.chargeDx=Math.cos(a);e.chargeDy=Math.sin(a);flash("SHOOTING BOSS // CHARGE");}continue}
+    if(e.chargeInvulnerable){e.chargeTimer-=dt;e.x+=e.chargeDx*e.chargeSpeed*dt;e.y+=e.chargeDy*e.chargeSpeed*dt;if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<10){if(state.defense.barrier>0){state.defense.barrier--;flash("BARRIER // CHARGE BLOCKED")}else damagePlayer(e.attack*(e.chargeDamage??2),"bossCharge");e.chargeInvulnerable=false;e.chargeSpeed=0;e.chargeTimer=0;continue}if(e.chargeTimer<=0){e.chargeInvulnerable=false;e.chargeSpeed=0}continue}
     if((e.type==="bossH"||e.type==="bossS"||e.type==="bossM")&&e.hp<e.maxHp*.5&&!e.phaseTriggered){e.phaseTriggered=true;e.defense*=.7;e.stunResistance*=.7;if(e.type==="bossH")e.attack*=2;if(e.type==="bossM")e.attack*=1.5;e.specialCooldown=1;flash("BOSS // SECOND PHASE");}
     if(e.type==="bossS"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){
-      e.specialCooldown=5;
+      e.specialCooldown=enemySpecialInterval(e);
       bossSpecial(e);
-      e.chargeWarning=.45;
+      e.chargeWarning=enemySpecialData(e)?.charge?.warning??.45;
       flash("SHOOTING BOSS // CHARGE WARNING");
       continue
     }
@@ -262,20 +262,20 @@ function updateEnemyAttacks(dt){
       if(e.bossBeamWarning<=0){
         const aa=e.bossBeamAngle,dx=Math.cos(aa),dy=Math.sin(aa),ex=PLAYER.x-e.x,ey=PLAYER.y-e.y;
         const along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
-        if(along>=0&&perp<=9)damagePlayer(e.attack*1.35,"ranged");
-        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:.28,enemyBeam:true,dx,dy});
+        if(along>=0&&perp<=(e.bossBeamWidth??9))damagePlayer(e.attack*(e.bossBeamDamage??1.35),"ranged");
+        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:e.bossBeamLife??.28,enemyBeam:true,dx,dy});
       }
       continue
     }
-    if(e.type==="bossH"&&e.specialCooldown<=0){e.specialCooldown=4.5;bossSpecial(e);continue}
-    if(e.type==="bossM"&&e.specialCooldown<=0){e.specialCooldown=4.2;bossMeleeAttack(e);continue}
+    if(e.type==="bossH"&&e.specialCooldown<=0){e.specialCooldown=enemySpecialInterval(e);bossSpecial(e);continue}
+    if(e.type==="bossM"&&e.specialCooldown<=0){e.specialCooldown=enemySpecialInterval(e);bossSpecial(e);continue}
     if(e.type==="eliteS"&&e.beamWarning){
       e.beamWarning-=dt;
       if(e.beamWarning<=0){
         const a=e.beamAngle,dx=Math.cos(a),dy=Math.sin(a);
         const ex=PLAYER.x-e.x,ey=PLAYER.y-e.y,along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
-        if(along>=0&&perp<=7)damagePlayer(e.attack*1.15,"ranged");
-        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:.25,enemyBeam:true,dx,dy});
+        if(along>=0&&perp<=(e.beamWidth??7))damagePlayer(e.attack*(e.beamDamage??1.15),"ranged");
+        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:e.beamLife??.25,enemyBeam:true,dx,dy});
       }
       continue
     }
@@ -284,8 +284,8 @@ function updateEnemyAttacks(dt){
       if(e.swordWarning<=0){
         const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x),dx=Math.cos(a),dy=Math.sin(a);
         const ex=PLAYER.x-e.x,ey=PLAYER.y-e.y,along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
-        if(along>=0&&along<=48&&perp<=10)damagePlayer(e.attack*1.1,"melee");
-        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:.2,enemySword:true,dx,dy});
+        if(along>=0&&along<=(e.swordRange??48)&&perp<=(e.swordWidth??10))damagePlayer(e.attack*(e.swordDamage??1.1),"melee");
+        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:e.swordLife??.2,enemySword:true,dx,dy});
       }
       continue
     }
@@ -293,9 +293,9 @@ function updateEnemyAttacks(dt){
       e.slashTimer-=dt;
       if(e.slashTimer<=0){
         if(e.slashCount>0){
-          if(dist<=44)damagePlayer(e.attack*.55,"melee");
+          if(dist<=(e.slashRange??44))damagePlayer(e.attack*(e.slashDamage??.55),"melee");
           e.slashCount--;
-          if(e.slashCount>0)e.slashTimer=.16;
+          if(e.slashCount>0)e.slashTimer=e.slashInterval??.16;
           else delete e.slashTimer;
         }else delete e.slashTimer;
       }
@@ -327,9 +327,9 @@ function updateEnemyAttacks(dt){
       if(e.swordComboTimer<=0){
         const aa=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x),dx=Math.cos(aa),dy=Math.sin(aa),ex=PLAYER.x-e.x,ey=PLAYER.y-e.y;
         const along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
-        if(along>=0&&along<=58&&perp<=12)damagePlayer(e.attack*.5,"melee");
-        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:.16,enemySword:true,dx,dy});
-        e.swordComboCount--;e.swordComboTimer=e.swordComboCount>0?.16:999;
+        if(along>=0&&along<=(e.swordComboRange??58)&&perp<=(e.swordComboPerp??12))damagePlayer(e.attack*(e.swordComboDamage??.5),"melee");
+        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:e.swordComboLife??.16,enemySword:true,dx,dy});
+        e.swordComboCount--;e.swordComboTimer=e.swordComboCount>0?(e.swordComboInterval??.16):999;
         if(e.swordComboCount<=0){delete e.swordComboCount;delete e.swordComboTimer}
       }
       continue
@@ -337,14 +337,14 @@ function updateEnemyAttacks(dt){
     if(e.type==="bossM"&&e.bossThrustWarning){
       e.bossThrustWarning-=dt;
       if(e.bossThrustWarning<=0){
-        e.bossThrustTimer=.32;e.bossThrustSpeed=500;
+        e.bossThrustTimer=e.bossThrustDuration??.32;e.bossThrustSpeed=e.bossThrustSpeed??500;
       }
       continue
     }
     if(e.type==="bossM"&&e.bossThrustTimer){
       e.bossThrustTimer-=dt;e.x+=e.bossThrustDx*e.bossThrustSpeed*dt;e.y+=e.bossThrustDy*e.bossThrustSpeed*dt;
       if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<10){
-        damagePlayer(e.attack*1.5,"melee");e.bossThrustTimer=0;e.bossThrustSpeed=0;continue
+        damagePlayer(e.attack*(e.bossThrustDamage??1.5),"melee");e.bossThrustTimer=0;e.bossThrustSpeed=0;continue
       }
       if(e.bossThrustTimer<=0)e.bossThrustSpeed=0;
       continue
@@ -354,8 +354,8 @@ function updateEnemyAttacks(dt){
       if(e.bossBeamWarning<=0){
         const aa=e.bossBeamAngle,dx=Math.cos(aa),dy=Math.sin(aa),ex=PLAYER.x-e.x,ey=PLAYER.y;
         const along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
-        if(along>=0&&perp<=10)damagePlayer(e.attack*1.2,"melee");
-        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:.22,enemyBeam:true,dx,dy});
+        if(along>=0&&perp<=(e.bossBeamWidth??10))damagePlayer(e.attack*(e.bossBeamDamage??1.2),"melee");
+        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:e.bossBeamLife??.22,enemyBeam:true,dx,dy});
       }
       continue
     }
@@ -376,7 +376,7 @@ function updateEnemyAttacks(dt){
         e.attackCooldown=randBetween(enemyAttackInterval(e)*.85,enemyAttackInterval(e)*1.15);
       }
     }
-    if(e.type==="heavy"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){e.specialCooldown=enemySpecialInterval(e);for(let i=0;i<3;i++)spawnInterceptableMissile(e,e.attack*.7,enemyProjectileSpeed(e,170),.3);flash("HEAVY // INTERCEPTABLE MISSILES");}
+    if(e.type==="heavy"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){e.specialCooldown=enemySpecialInterval(e);const special=enemySpecialData(e)?.attacks?.[0];for(let i=0;i<(special?.count??3);i++)spawnInterceptableMissile(e,e.attack*(special?.damage??.7),special?.speed??enemyProjectileSpeed(e,170),special?.spread??.3);flash("HEAVY // INTERCEPTABLE MISSILES");}
   }
   for(const p of [...state.enemyProjectiles]){
     if(p.missileLife!==undefined){p.missileLife-=dt;if(p.missileLife<=0){state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);continue}}
