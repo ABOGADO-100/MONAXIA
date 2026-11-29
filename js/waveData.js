@@ -39,6 +39,13 @@ const COMPOSITIONS = {
       [{enemy:"ground",count:4}]
     ]
   },
+  "射撃・自爆混成1": {
+    firstWave:4,
+    phases:[
+      [{enemy:"small",count:3},{enemy:"ground",count:2}],
+      [{enemy:"ground",count:3},{enemy:"small",count:2}]
+    ]
+  },
   "近接型構築0": {
     firstWave:3,
     phases:[
@@ -206,7 +213,7 @@ const WAVE_DATA = [
   {wave:1,kind:"normal",compositions:["自爆・小構築1"]},
   {wave:2,kind:"normal",compositions:["自爆・小構築1"]},
   {wave:3,kind:"normal",compositions:["射撃型構築0"]},
-  {wave:4,kind:"normal",compositions:["射撃型構築0","自爆・小構築2"]},
+  {wave:4,kind:"normal",compositions:["射撃・自爆混成1"]},
   {wave:5,kind:"normal",compositions:["近接型構築0"]},
   {wave:6,kind:"mass",compositions:["空爆構築1"]},
   {wave:7,kind:"normal",compositions:["自爆包囲構築1"]},
