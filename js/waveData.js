@@ -17,6 +17,55 @@ const ENEMY_TYPES = {
   bossM:  {jp:"ボス・近接型",firstWave:25,hp:1500,attack:200,defense:20,speed:150,attackSpeed:20,attackInterval:20,fireInterval:20,bulletSpeed:0,range:180,reward:5000,spawnWeight:"boss",interval:[2.00,3.00],stunResistance:150,damageType:"melee"}
 };
 
+const ENEMY_SPECIALS = {
+  eliteS:{
+    attacks:[
+      {type:"projectile",count:1,damage:1,speed:180,spread:0,kind:"eliteLaser"},
+      {type:"beam",warning:.35,damage:1.15,width:7,life:.25},
+      {type:"missile",count:4,damage:.35,speed:145,spread:.24}
+    ]
+  },
+  eliteM:{
+    attacks:[
+      {type:"sword",warning:.25,damage:1.1,range:48,width:10,life:.2},
+      {type:"slash",count:3,damage:.55,range:44,interval:.16},
+      {type:"thrust",warning:.35,speed:500,duration:.32,damage:1.5}
+    ]
+  },
+  bossH:{
+    specialInterval:4.5,
+    attacks:[
+      {type:"projectile",count:3,damage:.65,speed:190,spread:.24,kind:"tripleLaser"},
+      {type:"projectile",count:12,damage:.22,speed:260,spread:.495,kind:"gatling"},
+      {type:"missile",count:10,damage:.45,speed:150,spread:.32},
+      {type:"missile",count:3,damage:.8,speed:120,spread:.16}
+    ]
+  },
+  bossS:{
+    specialInterval:5,
+    attacks:[
+      {type:"projectile",count:5,damage:.55,speed:210,spread:.64,kind:"beam"},
+      {type:"beam",warning:.4,damage:1.35,width:9,life:.28},
+      {type:"missile",count:30,damage:.3,speed:145,spread:.55}
+    ],
+    charge:{warning:.45,duration:.65,speed:520,damage:2}
+  },
+  bossM:{
+    specialInterval:4.2,
+    attacks:[
+      {type:"projectile",count:8,damage:.18,speed:220,spread:.49,kind:"gatling"},
+      {type:"swordCombo",warning:.3,count:3,damage:.5,range:58,perp:12,interval:.16,life:.16},
+      {type:"thrust",warning:.35,speed:500,duration:.32,damage:1.5},
+      {type:"beam",warning:.35,damage:1.2,width:10,life:.22}
+    ],
+    split:{count:3,hpRatio:.28,defenseRatio:.8,attackRatio:.7,dissipate:1.2}
+  },
+  heavy:{
+    specialInterval:4,
+    attacks:[{type:"missile",count:3,damage:.7,speed:170,spread:.3}]
+  }
+};
+
 const COMPOSITIONS = {
   "自爆・小構築1": {
     firstWave:1,
@@ -265,5 +314,5 @@ function validateWaveData() {
   return errors;
 }
 
-const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,COMPOSITIONS,WAVE_DATA,validateWaveData};
+const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,validateWaveData};
 })();
