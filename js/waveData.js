@@ -1,0 +1,258 @@
+(() => {
+"use strict";
+
+const ENEMY_TYPES = {
+  small:  { jp:"自爆型・小", firstWave:1,  spawnWeight:"danger", interval:[0.18,0.55] },
+  ground: { jp:"射撃型・地上", firstWave:1,  spawnWeight:"normal", interval:[0.45,0.90] },
+  fast:   { jp:"近接型・高速突撃", firstWave:3, spawnWeight:"danger", interval:[0.35,0.70] },
+  medium: { jp:"自爆型・中", firstWave:4,  spawnWeight:"danger", interval:[0.55,1.00] },
+  air:    { jp:"射撃型・空中", firstWave:5,  spawnWeight:"normal", interval:[0.45,0.90] },
+  slow:   { jp:"近接型・低速高火力", firstWave:10, spawnWeight:"danger", interval:[0.80,1.35] },
+  large:  { jp:"自爆型・大", firstWave:11, spawnWeight:"danger", interval:[0.90,1.50] },
+  heavy:  { jp:"重装型", firstWave:13, spawnWeight:"danger", interval:[1.10,1.80] },
+  eliteS: { jp:"エリート・射撃", firstWave:18, spawnWeight:"danger", interval:[1.40,2.20] },
+  eliteM: { jp:"エリート・近接", firstWave:20, spawnWeight:"danger", interval:[1.20,2.00] },
+  bossH:  { jp:"ボス・重装型", firstWave:25, spawnWeight:"boss", interval:[2.00,3.00] },
+  bossS:  { jp:"ボス・射撃型", firstWave:25, spawnWeight:"boss", interval:[2.00,3.00] },
+  bossM:  { jp:"ボス・近接型", firstWave:25, spawnWeight:"boss", interval:[2.00,3.00] }
+};
+
+const COMPOSITIONS = {
+  "自爆・小構築1": {
+    firstWave:1,
+    phases:[
+      [{enemy:"small",count:3},{enemy:"ground",count:1}],
+      [{enemy:"small",count:2},{enemy:"ground",count:2}]
+    ]
+  },
+  "自爆・小構築2": {
+    firstWave:1,
+    phases:[
+      [{enemy:"ground",count:2},{enemy:"small",count:4}],
+      [{enemy:"small",count:2},{enemy:"ground",count:2}]
+    ]
+  },
+  "射撃型構築0": {
+    firstWave:3,
+    phases:[
+      [{enemy:"ground",count:4}],
+      [{enemy:"ground",count:4}]
+    ]
+  },
+  "近接型構築0": {
+    firstWave:3,
+    phases:[
+      [{enemy:"fast",count:4}],
+      [{enemy:"fast",count:4}]
+    ]
+  },
+  "空爆構築1": {
+    firstWave:5,
+    phases:[
+      [{enemy:"air",count:6},{enemy:"ground",count:4}],
+      [{enemy:"ground",count:3},{enemy:"air",count:5},{enemy:"small",count:7}]
+    ]
+  },
+  "自爆包囲構築1": {
+    firstWave:4,
+    phases:[
+      [{enemy:"medium",count:3},{enemy:"small",count:10},{enemy:"ground",count:3}],
+      [{enemy:"medium",count:3},{enemy:"fast",count:4}]
+    ]
+  },
+  "高速突破構築1": {
+    firstWave:5,
+    phases:[
+      [{enemy:"fast",count:8},{enemy:"air",count:4}],
+      [{enemy:"fast",count:6},{enemy:"medium",count:2}]
+    ]
+  },
+  "処理速度試験1": {
+    firstWave:1,
+    phases:[
+      [{enemy:"small",count:30}],
+      [{enemy:"small",count:30}]
+    ]
+  },
+  "近接型構築1": {
+    firstWave:10,
+    phases:[
+      [{enemy:"fast",count:5},{enemy:"slow",count:3}],
+      [{enemy:"fast",count:5},{enemy:"slow",count:2}]
+    ]
+  },
+  "突破阻止構築1": {
+    firstWave:11,
+    phases:[
+      [{enemy:"large",count:2},{enemy:"medium",count:4},{enemy:"fast",count:5}],
+      [{enemy:"heavy",count:2},{enemy:"large",count:1}]
+    ]
+  },
+  "重装護衛構築1": {
+    firstWave:13,
+    phases:[
+      [{enemy:"heavy",count:2},{enemy:"medium",count:4},{enemy:"ground",count:5}],
+      [{enemy:"heavy",count:1},{enemy:"large",count:2}]
+    ]
+  },
+  "鈍足構築1": {
+    firstWave:10,
+    phases:[
+      [{enemy:"heavy",count:1},{enemy:"large",count:3}],
+      [{enemy:"slow",count:3},{enemy:"heavy",count:1}]
+    ]
+  },
+  "防空突破構築1": {
+    firstWave:13,
+    phases:[
+      [{enemy:"air",count:8},{enemy:"heavy",count:1},{enemy:"ground",count:4}],
+      [{enemy:"large",count:2},{enemy:"air",count:4}]
+    ]
+  },
+  "プレイヤーキラー3": {
+    firstWave:11,
+    phases:[
+      [{enemy:"small",count:25}],
+      [{enemy:"small",count:25}]
+    ]
+  },
+  "総合混成構築0": {
+    firstWave:13,
+    phases:[
+      [{enemy:"heavy",count:1},{enemy:"large",count:1},{enemy:"air",count:4},{enemy:"fast",count:4}],
+      [{enemy:"heavy",count:1},{enemy:"medium",count:2},{enemy:"fast",count:2}]
+    ]
+  },
+  "エリート護衛構築1": {
+    firstWave:18,
+    phases:[
+      [{enemy:"heavy",count:2},{enemy:"air",count:5},{enemy:"ground",count:5}],
+      [{enemy:"eliteS",count:1},{enemy:"large",count:2}]
+    ]
+  },
+  "弾幕構築1": {
+    firstWave:18,
+    phases:[
+      [{enemy:"ground",count:8},{enemy:"air",count:6}],
+      [{enemy:"eliteS",count:1},{enemy:"ground",count:5},{enemy:"air",count:5}]
+    ]
+  },
+  "突破阻止構築0": {
+    firstWave:18,
+    phases:[
+      [{enemy:"heavy",count:1},{enemy:"fast",count:5},{enemy:"large",count:1}],
+      [{enemy:"medium",count:4},{enemy:"fast",count:3}]
+    ]
+  },
+  "エリート強襲構築1": {
+    firstWave:20,
+    phases:[
+      [{enemy:"fast",count:8},{enemy:"medium",count:3}],
+      [{enemy:"eliteM",count:1},{enemy:"eliteS",count:1}]
+    ]
+  },
+  "エリート混成構築1": {
+    firstWave:20,
+    phases:[
+      [{enemy:"eliteS",count:1},{enemy:"large",count:2},{enemy:"air",count:5}],
+      [{enemy:"eliteM",count:1},{enemy:"fast",count:5}]
+    ]
+  },
+  "プレイヤーキラー1": {
+    firstWave:20,
+    phases:[
+      [{enemy:"large",count:5},{enemy:"heavy",count:2}],
+      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1}]
+    ]
+  },
+  "プレイヤーキラー2": {
+    firstWave:20,
+    phases:[
+      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1}],
+      [{enemy:"eliteS",count:1}]
+    ]
+  },
+  "終盤混成構築1": {
+    firstWave:22,
+    phases:[
+      [{enemy:"eliteS",count:1},{enemy:"heavy",count:1},{enemy:"fast",count:4}],
+      [{enemy:"eliteS",count:1},{enemy:"air",count:4}]
+    ]
+  },
+  "重装ボス構築1": {
+    firstWave:25,
+    phases:[
+      [{enemy:"small",count:10}],
+      [{enemy:"bossH",count:1}]
+    ]
+  },
+  "射撃ボス構築1": {
+    firstWave:25,
+    phases:[
+      [{enemy:"ground",count:10}],
+      [{enemy:"bossS",count:1}]
+    ]
+  },
+  "近接ボス構築1": {
+    firstWave:25,
+    phases:[
+      [{enemy:"fast",count:8},{enemy:"slow",count:2}],
+      [{enemy:"bossM",count:1}]
+    ]
+  }
+};
+
+const WAVE_DATA = [
+  {wave:1,kind:"normal",compositions:["自爆・小構築1"]},
+  {wave:2,kind:"normal",compositions:["自爆・小構築1"]},
+  {wave:3,kind:"normal",compositions:["射撃型構築0"]},
+  {wave:4,kind:"normal",compositions:["射撃型構築0","自爆・小構築2"]},
+  {wave:5,kind:"normal",compositions:["近接型構築0"]},
+  {wave:6,kind:"mass",compositions:["空爆構築1"]},
+  {wave:7,kind:"normal",compositions:["自爆包囲構築1"]},
+  {wave:8,kind:"normal",compositions:["高速突破構築1","射撃型構築0"]},
+  {wave:9,kind:"mass",compositions:["処理速度試験1"]},
+  {wave:10,kind:"normal",compositions:["近接型構築1"]},
+  {wave:11,kind:"normal",compositions:["突破阻止構築1"]},
+  {wave:12,kind:"normal",compositions:["高速突破構築1","自爆包囲構築1"]},
+  {wave:13,kind:"mass",compositions:["重装護衛構築1","防空突破構築1"]},
+  {wave:14,kind:"normal",compositions:["鈍足構築1"]},
+  {wave:15,kind:"mass",compositions:["プレイヤーキラー3"]},
+  {wave:16,kind:"normal",compositions:["防空突破構築1"]},
+  {wave:17,kind:"normal",compositions:["総合混成構築0"]},
+  {wave:18,kind:"mass",compositions:["エリート護衛構築1","弾幕構築1"]},
+  {wave:19,kind:"normal",compositions:["突破阻止構築0"]},
+  {wave:20,kind:"normal",compositions:["エリート強襲構築1"]},
+  {wave:21,kind:"mass",compositions:["弾幕構築1","射撃型構築0"]},
+  {wave:22,kind:"normal",compositions:["終盤混成構築1"]},
+  {wave:23,kind:"mass",compositions:["エリート護衛構築1","鈍足構築1","自爆包囲構築1"]},
+  {wave:24,kind:"mass",compositions:["プレイヤーキラー1","弾幕構築1"]},
+  {wave:25,kind:"boss",compositions:["重装ボス構築1","射撃ボス構築1","近接ボス構築1"],bossRandom:true}
+];
+
+function validateWaveData() {
+  const errors=[];
+  const lastUse={};
+  for (const wave of WAVE_DATA) {
+    const maxSim = wave.kind==="mass" ? [30,50] : [4,5];
+    wave.maxSimultaneous=maxSim;
+    for (const name of wave.compositions) {
+      const c=COMPOSITIONS[name];
+      if(!c){errors.push("Unknown composition: "+name);continue;}
+      if(c.firstWave>wave.wave) errors.push(name+" used before firstWave at wave "+wave.wave);
+      for(const phase of c.phases) for(const entry of phase) {
+        const e=ENEMY_TYPES[entry.enemy];
+        if(!e) errors.push("Unknown enemy: "+entry.enemy);
+        else if(e.firstWave>wave.wave) errors.push(entry.enemy+" used before firstWave at wave "+wave.wave);
+      }
+      if(lastUse[name]!==undefined && wave.wave-lastUse[name]<3 && !(lastUse[name]<=2 && wave.wave<=2)) {
+        errors.push("Cooldown violation: "+name+" at wave "+wave.wave);
+      }
+      lastUse[name]=wave.wave;
+    }
+  }
+  return errors;
+}
+
+window.MONAXIA_WAVES={ENEMY_TYPES,COMPOSITIONS,WAVE_DATA,validateWaveData};
+})();
