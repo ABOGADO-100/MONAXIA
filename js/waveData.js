@@ -316,5 +316,37 @@ function validateWaveData() {
   return errors;
 }
 
+function getEnemyWaveStats(type,wave,playerGrowth=1){
+  const d=ENEMY_TYPES[type];
+  if(!d)return null;
+  const correction=1+Math.max(0,playerGrowth-1)*0.5;
+  const hp=d.hp*growthCurveValue(d.growthCurve?.hp,wave)*correction*(d.growth?.hp??1);
+  const attack=d.attack*growthCurveValue(d.growthCurve?.attack,wave)*correction*(d.growth?.attack??1);
+  const defense=d.defense+growthCurveValue(d.growthCurve?.defense,wave)*(d.growth?.defense??1);
+  return {type,wave,hp,attack,defense,attackInterval:d.attackInterval};
+}
+
+function getWaveBalanceReport(wave,playerGrowth=1){
+  const w=WAVE_DATA.find(x=>x.wave===wave);
+  if(!w)return null;
+  const counts={};
+  for(const name of w.compositions){
+    const c=COMPOSITIONS[name];
+    if(!c)continue;
+    for(const phase of c.phases)for(const entry of phase)counts[entry.enemy]=(counts[entry.enemy]??0)+entry.count;
+  }
+  const enemies=[];
+  let totalHp=0,totalAttack=0;
+  for(const [type,count] of Object.entries(counts)){
+    const s=getEnemyWaveStats(type,wave,playerGrowth);
+    if(!s)continue;
+    const row={...s,count,totalHp:s.hp*count,totalAttack:s.attack*count};
+    enemies.push(row);
+    totalHp+=row.totalHp;
+    totalAttack+=row.totalAttack;
+  }
+  return {wave,kind:w.kind,compositions:[...w.compositions],counts,enemies,totalHp,totalAttack,maxSimultaneous:w.maxSimultaneous??(w.kind==="mass"?[30,50]:[4,5])};
+}
+
 const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,growthCurveValue,validateWaveData};
 })();
