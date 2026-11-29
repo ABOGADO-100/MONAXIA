@@ -62,7 +62,7 @@ const raw=[];for(const entry of entries){const def=window.MONAXIA_WAVES.ENEMY_TY
 if(!raw.length)return[];let total=raw.reduce((sum,e)=>sum+e.delay,0);const scale=total>19.5?19.5/total:1;let at=0;return raw.map((e,i)=>{at+=e.delay*scale;return{enemy:e.enemy,at:Math.max(0.05,at)};})}
 function beginPhase(){state.phaseQueue=buildPhaseQueue(state.waveConfig,state.phaseIndex);state.phaseElapsed=0}
 function startWave(){if(state.waveActive||!state.running||!$("upgradePanel").classList.contains("hidden"))return;if(state.mode==="story"&&state.wave>=5){endGame(true);return}state.wave++;state.weaponPurchasedThisWave=false;state.waveConfig=chooseWaveConfig(state.wave);if(state.waveConfig&&state.waveConfig.bossRandom)state.waveConfig.compositions=[state.waveConfig.compositions[Math.floor(Math.random()*state.waveConfig.compositions.length)]];state.maxSimultaneous=state.waveConfig?(Array.isArray(state.waveConfig.maxSimultaneous)?Math.floor(randBetween(state.waveConfig.maxSimultaneous[0],state.waveConfig.maxSimultaneous[1]+1)):state.waveConfig.maxSimultaneous):5;state.phaseIndex=0;state.waveActive=true;state.phaseQueue=[];beginPhase();flash("WAVE "+state.wave+" // INCOMING");updateHUD()}
-function spawnEnemy(type){const d=window.MONAXIA_WAVES.ENEMY_TYPES[type]||window.MONAXIA_WAVES.ENEMY_TYPES.ground;const growth=enemyGrowthCorrection();const hp=d.hp*state.wave*growth;const defense=d.defense+(state.wave-1)*.2;state.enemies.push({x:path[0].x,y:path[0].y,seg:0,speed:d.speed,hp,maxHp:hp,r:type.startsWith("boss")?12:(type.startsWith("elite")?8:5),reward:d.reward,attack:d.attack*state.wave*growth,type,defense,armored:type==="heavy"||type.startsWith("boss"),range:((d.damageType==="shooting"||type==="air"||type==="eliteS"||type==="bossH"||type==="bossS")?(type.startsWith("boss")||type==="eliteS"?220:150):0),attackCooldown:randBetween((d.fireInterval||d.attackSpeed||1)*.6,(d.fireInterval||d.attackSpeed||1)*1.2),specialCooldown:randBetween(3,6),phaseTriggered:false,chargeTriggered:false})}
+function spawnEnemy(type){const d=window.MONAXIA_WAVES.ENEMY_TYPES[type]||window.MONAXIA_WAVES.ENEMY_TYPES.ground;const growth=enemyGrowthCorrection();const hp=d.hp*state.wave*growth;const defense=d.defense+(state.wave-1)*.2;state.enemies.push({x:path[0].x,y:path[0].y,seg:0,speed:d.speed,hp,maxHp:hp,r:type.startsWith("boss")?12:(type.startsWith("elite")?8:5),reward:d.reward,attack:d.attack*state.wave*growth,type,defense,armored:type==="heavy"||type.startsWith("boss"),range:((d.damageType==="shooting"||type==="air"||type==="eliteS"||type==="bossH"||type==="bossS")?(type.startsWith("boss")||type==="eliteS"?220:150):0),attackCooldown:randBetween((d.fireInterval||d.attackSpeed||1)*.6,(d.fireInterval||d.attackSpeed||1)*1.2),specialCooldown:randBetween(3,6),phaseTriggered:false,chargeTriggered:false,selfDestructTimer:null,selfDestructRadius:type==="small"?12:type==="medium"?22:type==="large"?32:0})}
 function advanceEnemy(e,dt){let remain=e.speed*dt;while(remain>0&&e.seg<path.length-1){const a=path[e.seg],b=path[e.seg+1],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),current=Math.hypot(e.x-a.x,e.y-a.y),need=len-current,step=Math.min(remain,need);e.x+=dx/len*step;e.y+=dy/len*step;remain-=step;if(step>=need-.001){e.seg++;if(e.seg>=path.length-1){e.x=b.x;e.y=b.y;return true}}}return false}
 function distanceToPath(x,y){let best=999;for(let i=0;i<path.length-1;i++){const a=path[i],b=path[i+1],dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy,t=clamp(((x-a.x)*dx+(y-a.y)*dy)/l2,0,1);best=Math.min(best,Math.hypot(x-(a.x+t*dx),y-(a.y+t*dy)))}return best}
 function heroMagazineCapacity(){return activeWeapon().mag+MOD_VALUES.magazine[modLevels.magazine||0]}
@@ -214,7 +214,32 @@ function abilityDisplay(key,value){if(["shootReduction","meleeReduction","hpRege
 function applyUpgrade(mod){const current=modLevels[mod.key]||0;if(keyIsStatus(mod.key)){const maxLevel=mod.key==="magazine"?3:5;if(mod.level===current)modLevels[mod.key]=Math.min(maxLevel,current+1);else if(mod.level>current)modLevels[mod.key]=mod.level;else return flash("LOWER LEVEL // NO CHANGE");}else{applyAbility(mod.key,mod.level);}const oldMax=state.maxHp;rebuildPlayerStats();if(mod.key==="hp")state.hp=Math.min(state.maxHp,state.hp+(state.maxHp-oldMax));state.enhance++;updateHUD();$("statPanel").classList.add("hidden");$("upgradePanel").classList.add("hidden");flash("MOD INSTALLED // "+MOD_NAMES[mod.key]+" Lv."+modLevels[mod.key]);if(state.mode==="story"){if(state.wave>=5){endGame(true);return}showStory(state.wave)}}
 function update(dt){if(!state.running)return;
 if(state.waveActive){state.phaseElapsed+=dt;state.hp=Math.min(state.maxHp,state.hp+state.maxHp*(state.abilities.hpRegen/100)*dt);const next=state.phaseQueue[0];if(next&&state.enemies.length<state.maxSimultaneous&&state.phaseElapsed>=next.at){spawnEnemy(next.enemy);state.phaseQueue.shift()}if(!next&&state.enemies.length===0){const nextPhase=state.phaseIndex+1;const hasNext=state.waveConfig&&state.waveConfig.compositions.some(name=>window.MONAXIA_WAVES.COMPOSITIONS[name].phases[nextPhase]);if(hasNext){state.phaseIndex=nextPhase;beginPhase()}else{state.waveActive=false;state.sp+=Math.round((25+state.wave*8));flash("WAVE CLEAR // ENHANCEMENT READY");showUpgrades()}}}
-for(const e of [...state.enemies]){const now=performance.now()/1000;if(e.stunUntil&&now<e.stunUntil)continue;if(e.burnUntil&&now<e.burnUntil){e.burnTick=(e.burnTick||0)+dt;if(e.burnTick>=.5){e.burnTick=0;e.hp-=Math.max(1,e.burnDamage-e.defense*.25);if(e.hp<=0){hit(e,0,0);continue}}}if(advanceEnemy(e,dt)){state.enemies.splice(state.enemies.indexOf(e),1);const melee=(e.type==="fast"||e.type==="slow"||e.type==="eliteM"||e.type==="bossM");damagePlayer(e.attack,melee?(e.type==="slow"?"slow":"melee"):"ranged");if(!state.running)return;}
+for(const e of [...state.enemies]){
+  const now=performance.now()/1000;
+  if(e.stunUntil&&now<e.stunUntil)continue;
+  if(e.burnUntil&&now<e.burnUntil){e.burnTick=(e.burnTick||0)+dt;if(e.burnTick>=.5){e.burnTick=0;e.hp-=Math.max(1,e.burnDamage-e.defense*.25);if(e.hp<=0){hit(e,0,0);continue}}}
+  if(e.selfDestructTimer!==null&&e.selfDestructTimer!==undefined){
+    e.selfDestructTimer-=dt;
+    if(e.selfDestructTimer<=0){
+      const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);
+      damagePlayer(e.attack,e.type==="small"?"ranged":"melee");
+      burst(e.x,e.y,e.type==="large"?18:e.type==="medium"?12:8);
+      if(!state.running)return;
+      continue;
+    }
+  }else if(e.selfDestructRadius>0&&Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<=e.selfDestructRadius+8){
+    e.selfDestructTimer=e.type==="small"?.25:e.type==="medium"?.45:.7;
+    e.speed=0;
+    flash((e.type==="small"?"SMALL":e.type==="medium"?"MEDIUM":"LARGE")+" SELF-DESTRUCT // WARNING");
+    continue;
+  }
+  if(advanceEnemy(e,dt)){
+    if(e.selfDestructRadius>0){e.selfDestructTimer=e.type==="small"?.25:e.type==="medium"?.45:.7;e.speed=0;continue}
+    state.enemies.splice(state.enemies.indexOf(e),1);
+    const melee=(e.type==="fast"||e.type==="slow"||e.type==="eliteM"||e.type==="bossM");
+    damagePlayer(e.attack,melee?(e.type==="slow"?"slow":"melee"):"ranged");
+    if(!state.running)return;
+  }
 updateHeroWeapon(dt);
 for(const s of [...state.shots]){
   if(s.type==="subRocket"&&s.target&&state.enemies.includes(s.target)){
@@ -251,6 +276,11 @@ for(const p of state.particles){
 function drawHero(x,y){ctx.strokeStyle="#39a96b";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+state.aim.x*22,y+state.aim.y*22);ctx.stroke();ctx.fillStyle="#fff";ctx.fillRect(x-5,y-8,10,12);ctx.fillStyle="#1e78d7";ctx.fillRect(x-4,y-11,8,5);ctx.fillStyle="#102033";ctx.fillRect(x-3,y-3,2,2);ctx.fillRect(x+1,y-3,2,2);ctx.fillStyle="#39a96b";ctx.fillRect(x-8,y+4,16,3);ctx.fillStyle="#f0c84b";ctx.fillRect(x+8,y-1,6,2)}
 function drawBase(x,y){ctx.fillStyle="#fff";ctx.fillRect(x-13,y-17,22,26);ctx.fillStyle="#1e78d7";ctx.fillRect(x-8,y-13,12,7);ctx.fillStyle="#39a96b";ctx.fillRect(x-11,y+9,24,3);ctx.fillStyle="#f0c84b";ctx.fillRect(x-4,y-5,4,4)}
 function drawEnemy(e){
+  if(e.selfDestructTimer!==null&&e.selfDestructTimer!==undefined){
+    ctx.save();ctx.globalAlpha=.35+.3*Math.sin(performance.now()/35);
+    ctx.strokeStyle="#d94b4b";ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,e.selfDestructRadius,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+  }
   if(e.chargeWarning>0){
     const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
     ctx.save();ctx.globalAlpha=.35+.25*Math.sin(performance.now()/50);
