@@ -362,6 +362,7 @@ function validateWaveData() {
       lastUse[name]=wave.wave;
     }
     if(wave.kind==="mass" && waveRegisteredCount<30) errors.push("Mass wave has fewer than 30 registered enemies: wave "+wave.wave+" ("+waveRegisteredCount+")");
+    if(wave.kind==="mass" && waveRegisteredCount>50) errors.push("Mass wave has more than 50 registered enemies: wave "+wave.wave+" ("+waveRegisteredCount+")");
   }
   return errors;
 }
