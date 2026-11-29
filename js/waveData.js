@@ -2,19 +2,19 @@
 "use strict";
 
 const ENEMY_TYPES = {
-  small:  {jp:"自爆型・小",firstWave:1,hp:1,attack:20,defense:0,speed:200,reward:1,spawnWeight:"danger",interval:[0.18,0.55]},
-  ground: {jp:"射撃型・地上",firstWave:1,hp:15,attack:30,defense:5,speed:30,reward:10,spawnWeight:"normal",interval:[0.45,0.90]},
-  fast:   {jp:"近接型・高速突撃",firstWave:3,hp:12,attack:25,defense:5,speed:120,reward:50,spawnWeight:"danger",interval:[0.35,0.70]},
-  medium: {jp:"自爆型・中",firstWave:4,hp:10,attack:50,defense:5,speed:100,reward:50,spawnWeight:"danger",interval:[0.55,1.00]},
+  small:  {jp:"自爆型・小",firstWave:1,hp:1,attack:20,defense:0,speed:200,reward:1,spawnWeight:"danger",interval:[0.18,0.55],stunResistance:0,damageType:"self"},
+  ground: {jp:"射撃型・地上",firstWave:1,hp:15,attack:30,defense:5,speed:30,reward:10,spawnWeight:"normal",interval:[0.45,0.90],stunResistance:10,damageType:"shooting"},
+  fast:   {jp:"近接型・高速突撃",firstWave:3,hp:12,attack:25,defense:5,speed:120,reward:50,spawnWeight:"danger",interval:[0.35,0.70],stunResistance:12,damageType:"melee"},
+  medium: {jp:"自爆型・中",firstWave:4,hp:10,attack:50,defense:5,speed:100,reward:50,spawnWeight:"danger",interval:[0.55,1.00],stunResistance:15,damageType:"self"},
   air:    {jp:"射撃型・空中",firstWave:5,hp:10,attack:30,defense:3,speed:50,reward:10,spawnWeight:"normal",interval:[0.45,0.90]},
-  slow:   {jp:"近接型・低速高火力",firstWave:10,hp:50,attack:60,defense:5,speed:40,reward:100,spawnWeight:"danger",interval:[0.80,1.35]},
-  large:  {jp:"自爆型・大",firstWave:11,hp:100,attack:200,defense:10,speed:10,reward:300,spawnWeight:"danger",interval:[0.90,1.50]},
-  heavy:  {jp:"重装型",firstWave:13,hp:200,attack:40,defense:20,speed:20,reward:500,spawnWeight:"danger",interval:[1.10,1.80]},
-  eliteS: {jp:"エリート・射撃",firstWave:18,hp:150,attack:100,defense:15,speed:50,reward:1000,spawnWeight:"danger",interval:[1.40,2.20]},
-  eliteM: {jp:"エリート・近接",firstWave:20,hp:150,attack:100,defense:15,speed:100,reward:1000,spawnWeight:"danger",interval:[1.20,2.00]},
+  slow:   {jp:"近接型・低速高火力",firstWave:10,hp:50,attack:60,defense:5,speed:40,reward:100,spawnWeight:"danger",interval:[0.80,1.35],stunResistance:15,damageType:"melee"},
+  large:  {jp:"自爆型・大",firstWave:11,hp:100,attack:200,defense:10,speed:10,reward:300,spawnWeight:"danger",interval:[0.90,1.50],stunResistance:20,damageType:"self"},
+  heavy:  {jp:"重装型",firstWave:13,hp:200,attack:40,defense:20,speed:20,reward:500,spawnWeight:"danger",interval:[1.10,1.80],stunResistance:40,damageType:"shooting"},
+  eliteS: {jp:"エリート・射撃",firstWave:18,hp:150,attack:100,defense:15,speed:50,reward:1000,spawnWeight:"danger",interval:[1.40,2.20],stunResistance:50,damageType:"shooting"},
+  eliteM: {jp:"エリート・近接",firstWave:20,hp:150,attack:100,defense:15,speed:100,reward:1000,spawnWeight:"danger",interval:[1.20,2.00],stunResistance:50,damageType:"melee"},
   bossH:  {jp:"ボス・重装型",firstWave:25,hp:1000,attack:150,defense:40,speed:70,reward:5000,spawnWeight:"boss",interval:[2.00,3.00]},
   bossS:  {jp:"ボス・射撃型",firstWave:25,hp:1500,attack:200,defense:20,speed:150,reward:5000,spawnWeight:"boss",interval:[2.00,3.00]},
-  bossM:  {jp:"ボス・近接型",firstWave:25,hp:1500,attack:200,defense:20,speed:150,reward:5000,spawnWeight:"boss",interval:[2.00,3.00]}
+  bossM:  {jp:"ボス・近接型",firstWave:25,hp:1500,attack:200,defense:20,speed:150,reward:5000,spawnWeight:"boss",interval:[2.00,3.00],stunResistance:100,damageType:"shooting"}
 };
 
 const COMPOSITIONS = {
