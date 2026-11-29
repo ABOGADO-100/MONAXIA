@@ -234,6 +234,10 @@ canvas.addEventListener("pointerdown",ev=>{
 canvas.addEventListener("pointerup",()=>state.firing=false);
 canvas.addEventListener("pointercancel",()=>state.firing=false);
 canvas.addEventListener("pointerleave",()=>state.firing=false);
+$("fireBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)state.firing=true});
+$("fireBtn").addEventListener("pointerup",()=>state.firing=false);
+$("fireBtn").addEventListener("pointercancel",()=>state.firing=false);
+$("fireBtn").addEventListener("pointerleave",()=>state.firing=false);
 document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>reset(b.dataset.mode)));
 document.querySelectorAll("[data-template]").forEach(b=>b.addEventListener("click",()=>{selectedBuild=b.dataset.template;document.querySelectorAll("[data-template]").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");}));
 function renderStats(){const rows=$("statRows");if(!rows)return;rows.innerHTML="";for(const key of STAT_KEYS){const row=document.createElement("div");row.className="stat-row";row.innerHTML="<span>"+STAT_LABELS[key]+"</span><b>"+formatStat(key)+"</b><span class=\"growth\">×"+statRatio(key).toFixed(2)+"</span>";rows.appendChild(row)}}
