@@ -132,11 +132,11 @@ function useSubweapon(){
     }
     burst(target.x,target.y,16);
   }else if(state.subweapon.key==="rocket"){
-    const targets=[...state.enemies].sort((a,b)=>Math.hypot(a.x-35,a.y-38)-Math.hypot(b.x-35,b.y-38));
+    const targets=[...state.enemies].sort((a,b)=>Math.hypot(a.x-PLAYER.x,a.y-PLAYER.y)-Math.hypot(b.x-35,b.y-38));
     if(!targets.length)return flash("NO TARGET");
     for(let i=0;i<w.shots;i++){
       const target=targets[i%targets.length];
-      const angle=Math.atan2(target.y-38,target.x-35)+(Math.random()-.5)*w.spread;
+      const angle=Math.atan2(target.y-PLAYER.y,target.x-PLAYER.x)+(Math.random()-.5)*w.spread;
       state.shots.push({x:PLAYER.x,y:PLAYER.y,target,damage,type:"subRocket",speed:180,dx:Math.cos(angle),dy:Math.sin(angle),homing:w.homing,radius:w.radius,hitTargets:[]});
     }
   }else if(state.subweapon.key==="beam"){
