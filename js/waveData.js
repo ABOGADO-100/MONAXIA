@@ -91,15 +91,15 @@ const COMPOSITIONS = {
   "射撃・自爆混成1": {
     firstWave:4,
     phases:[
-      [{enemy:"small",count:3},{enemy:"ground",count:2}],
-      [{enemy:"ground",count:3},{enemy:"small",count:2}]
+      [{enemy:"small",count:2},{enemy:"ground",count:3}],
+      [{enemy:"ground",count:4},{enemy:"small",count:1}]
     ]
   },
   "近接型構築0": {
     firstWave:3,
     phases:[
-      [{enemy:"fast",count:4}],
-      [{enemy:"fast",count:4}]
+      [{enemy:"fast",count:3}],
+      [{enemy:"fast",count:3}]
     ]
   },
   "空爆構築1": {
@@ -140,14 +140,14 @@ const COMPOSITIONS = {
   "近接型構築1": {
     firstWave:10,
     phases:[
-      [{enemy:"fast",count:5},{enemy:"slow",count:3}],
-      [{enemy:"fast",count:5},{enemy:"slow",count:2}]
+      [{enemy:"fast",count:4},{enemy:"slow",count:2}],
+      [{enemy:"fast",count:4},{enemy:"slow",count:2}]
     ]
   },
   "突破阻止構築1": {
     firstWave:11,
     phases:[
-      [{enemy:"large",count:2},{enemy:"medium",count:4},{enemy:"fast",count:5}],
+      [{enemy:"large",count:1},{enemy:"medium",count:3},{enemy:"fast",count:4}],
       [{enemy:"heavy",count:2},{enemy:"large",count:1}]
     ]
   },
@@ -162,7 +162,7 @@ const COMPOSITIONS = {
     firstWave:10,
     phases:[
       [{enemy:"heavy",count:1},{enemy:"large",count:3}],
-      [{enemy:"slow",count:3},{enemy:"heavy",count:1}]
+      [{enemy:"slow",count:4},{enemy:"heavy",count:1}]
     ]
   },
   "防空突破構築1": {
@@ -175,8 +175,8 @@ const COMPOSITIONS = {
   "プレイヤーキラー3": {
     firstWave:11,
     phases:[
-      [{enemy:"small",count:25}],
-      [{enemy:"small",count:25}]
+      [{enemy:"small",count:20},{enemy:"fast",count:5}],
+      [{enemy:"small",count:20},{enemy:"fast",count:5}]
     ]
   },
   "総合混成構築0": {
