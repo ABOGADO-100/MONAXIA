@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;
-const W=canvas.width,H=canvas.height;
+const W=canvas.width,H=canvas.height;const PLAYER={x:48,y:135};
 const path=[{x:490,y:135},{x:430,y:135},{x:360,y:135},{x:290,y:135},{x:220,y:135},{x:150,y:135},{x:90,y:135},{x:48,y:135}];
 const STARTING_BUILDS={
   standard:{name:"STANDARD",stats:{hp:100,attack:20,rate:50,bulletSpeed:50,reload:50,accuracy:50}},
@@ -84,7 +84,7 @@ function purchaseSubweapon(key){
 }
 function nearestEnemy(range){
   let target=null,best=Infinity;
-  for(const e of state.enemies){const d=Math.hypot(e.x-35,e.y-38);if(d<=range&&d<best){best=d;target=e}}
+  for(const e of state.enemies){const d=Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y);if(d<=range&&d<best){best=d;target=e}}
   return target;
 }
 function aimEnemy(range){
@@ -113,10 +113,10 @@ function fireHeroWeapon(){
   const baseSpread=w.spread*(1-clamp(accuracy/100,0,1));
   const pellets=w.pellets||1;
   for(let i=0;i<pellets;i++){
-    const angle=Math.atan2(target.y-38,target.x-35)+(Math.random()-.5)*baseSpread;
+    const angle=Math.atan2(target.y-PLAYER.y,target.x-PLAYER.x)+(Math.random()-.5)*baseSpread;
     let damage=w.damage*attackScale;
     if(Math.random()<state.abilities.critRate/100)damage*=1+state.abilities.critDamage/100;
-    state.shots.push({x:35,y:38,target,damage,type:"hero",speed:w.bulletSpeed*bulletSpeedScale,dx:Math.cos(angle),dy:Math.sin(angle),penetration:state.abilities.penetration,hitTargets:[]});
+    state.shots.push({x:PLAYER.x,y:PLAYER.y,target,damage,type:"hero",speed:w.bulletSpeed*bulletSpeedScale,dx:Math.cos(angle),dy:Math.sin(angle),penetration:state.abilities.penetration,hitTargets:[]});
   }
   if(state.heroWeaponAmmo<=0)state.heroWeaponReload=weaponReloadSeconds(w);
 }
@@ -128,7 +128,7 @@ function useSubweapon(){
     const target=nearestEnemy(w.range);
     if(!target)return flash("NO TARGET");
     for(const e of [...state.enemies]){
-      if(Math.hypot(e.x-target.x,e.y-target.y)<=16&&Math.hypot(e.x-35,e.y-38)<=w.range)hit(e,damage,0,true);
+      if(Math.hypot(e.x-target.x,e.y-target.y)<=16&&Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<=w.range)hit(e,damage,0,true);
     }
     burst(target.x,target.y,16);
   }else if(state.subweapon.key==="rocket"){
@@ -137,10 +137,10 @@ function useSubweapon(){
     for(let i=0;i<w.shots;i++){
       const target=targets[i%targets.length];
       const angle=Math.atan2(target.y-38,target.x-35)+(Math.random()-.5)*w.spread;
-      state.shots.push({x:35,y:38,target,damage,type:"subRocket",speed:180,dx:Math.cos(angle),dy:Math.sin(angle),homing:w.homing,radius:w.radius,hitTargets:[]});
+      state.shots.push({x:PLAYER.x,y:PLAYER.y,target,damage,type:"subRocket",speed:180,dx:Math.cos(angle),dy:Math.sin(angle),homing:w.homing,radius:w.radius,hitTargets:[]});
     }
   }else if(state.subweapon.key==="beam"){
-    const ox=35,oy=38,dx=state.aim.x,dy=state.aim.y;
+    const ox=PLAYER.x,oy=PLAYER.y,dx=state.aim.x,dy=state.aim.y;
     for(const e of [...state.enemies]){
       const ex=e.x-ox,ey=e.y-oy,along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
       if(along>=0&&perp<=5)hit(e,damage,0);
@@ -158,24 +158,23 @@ function updateHeroWeapon(dt){
 function fire(t){const d=defs[t.type];if(t.reloading>0)return;if(t.ammo<=0){t.reloading=reloadSeconds();return;}
 let target=null,best=-1;for(const e of state.enemies){const dist=Math.hypot(e.x-t.x,e.y-t.y);if(dist<=d.range&&e.seg>best){best=e.seg;target=e}}if(!target)return;const rateScale=50/effectiveStat(state.playerStats.rate);t.cool=d.rate*rateScale*(1-.1*state.hero.reflex);t.ammo--;if(t.ammo<=0)t.reloading=reloadSeconds();const attackScale=effectiveStat(state.playerStats.attack)/20;const bulletSpeedScale=effectiveStat(state.playerStats.bulletSpeed)/50;const accuracy=effectiveStat(state.playerStats.accuracy);const spread=(1-clamp(accuracy/100,0,1))*0.22;const angle=Math.atan2(target.y-t.y,target.x-t.x)+(Math.random()-.5)*spread;let damage=d.damage*attackScale*state.hero.power;const crit=Math.random()<state.abilities.critRate/100;if(crit)damage*=1+state.abilities.critDamage/100;state.shots.push({x:t.x,y:t.y,target,damage,type:t.type,speed:(t.type==="laser"?220:150)*bulletSpeedScale,splash:d.splash||0,dx:Math.cos(angle),dy:Math.sin(angle),penetration:state.abilities.penetration,hitTargets:[]})}
 function hit(e,damage,splash,ignoreDefense=false){const reduced=ignoreDefense?Math.max(1,damage):Math.max(1,damage-e.defense);e.hp-=reduced;if(state.abilities.burn>0){e.burnUntil=performance.now()/1000+3;e.burnDamage=state.playerStats.attack*(state.abilities.burn*.1);e.burnTick=0;}if(state.abilities.stun>0){e.stunAccum=(e.stunAccum||0)+state.abilities.stun;if(e.stunAccum>=e.stunResistance){e.stunUntil=performance.now()/1000+([0,.2,.3,.4,.5,.7][state.abilities.stun]||.2);e.stunAccum=0;}}
-if(splash)for(const o of state.enemies)if(o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<splash)o.hp-=Math.max(1,damage*.35-o.defense);if(e.hp<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);state.sp+=Math.round(e.reward*(1+.18*state.hero.reactor));state.kills++;if(state.abilities.onKillHeal>0)state.hp=Math.min(state.maxHp,state.hp+state.maxHp*state.abilities.onKillHeal/100);burst(e.x,e.y,7)}}
+if(splash)for(const o of state.enemies)if(o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<splash)o.hp-=Math.max(1,damage*.35-o.defense);if(e.hp<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);state.sp+=Math.round(e.reward);state.kills++;if(state.abilities.onKillHeal>0)state.hp=Math.min(state.maxHp,state.hp+state.maxHp*state.abilities.onKillHeal/100);burst(e.x,e.y,7)}}
 function burst(x,y,n){for(let i=0;i<n;i++)state.particles.push({x,y,vx:(Math.random()-.5)*35,vy:(Math.random()-.5)*35,life:.3+Math.random()*.25})}
 function reloadSeconds(){const r=effectiveStat(state.playerStats.reload);return clamp(1.8*(50/r),.25,4);}
 function damagePlayer(raw,type){let damage=raw;const reduction=(type==="melee"?state.abilities.meleeReduction:state.abilities.shootReduction);damage*=1-reduction/100;if(state.defense.barrier>0&&type!=="slow"&&type!=="bossCharge"){state.defense.barrier--;flash("BARRIER // BLOCKED");return;}state.hp-=damage;flash("BASE DAMAGE -"+Math.ceil(damage));if(state.hp<=0){if(!state.defense.revivalUsed&&state.defense.revivalLevel>0){state.defense.revivalUsed=true;state.hp=state.maxHp*state.defense.revivalLevel/100;flash("REVIVAL // "+state.defense.revivalLevel+"% HP");}else endGame(false)}}
-function fireEnemy(e){if(e.range<=0)return;const angle=Math.atan2(38-e.y,35-e.x);state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(angle),dy:Math.sin(angle),speed:Math.max(80,e.type.startsWith("elite")?e.range>150?180:140:110),damage:e.attack,type:e.type});}
-function updateEnemyAttacks(dt){for(const e of state.enemies){if(e.range<=0)continue;e.attackCooldown-=dt;if(e.attackCooldown<=0){const dist=Math.hypot(e.x-35,e.y-38);if(dist<=e.range+30)fireEnemy(e);e.attackCooldown=randBetween((e.type.startsWith("elite")?0.8:1.2),(e.type.startsWith("elite")?1.4:2.2));}}for(const p of [...state.enemyProjectiles]){p.x+=p.dx*p.speed*dt;p.y+=p.dy*p.speed*dt;if(Math.hypot(p.x-35,p.y-38)<7){damagePlayer(p.damage,"ranged");state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);continue}if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);}}
+function fireEnemy(e){if(e.range<=0)return;const angle=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(angle),dy:Math.sin(angle),speed:Math.max(80,e.type.startsWith("elite")?e.range>150?180:140:110),damage:e.attack,type:e.type});}
+function updateEnemyAttacks(dt){for(const e of state.enemies){if(e.range<=0)continue;e.attackCooldown-=dt;if(e.attackCooldown<=0){const dist=Math.hypot(e.x-35,e.y-38);if(dist<=e.range+30)fireEnemy(e);e.attackCooldown=randBetween((e.type.startsWith("elite")?0.8:1.2),(e.type.startsWith("elite")?1.4:2.2));}}for(const p of [...state.enemyProjectiles]){p.x+=p.dx*p.speed*dt;p.y+=p.dy*p.speed*dt;if(Math.hypot(p.x-PLAYER.x,p.y-PLAYER.y)<7){damagePlayer(p.damage,"ranged");state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);continue}if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);}}
 function weaponReloadSeconds(w){const r=effectiveStat(state.playerStats.reload);return clamp(w.reload*(50/r),.3,5);}
 function applyAbility(key,level){const value=ABILITY_VALUES[key]?.[level]??0;if(key in state.abilities)state.abilities[key]=Math.max(state.abilities[key],value);else if(key==="barrier")state.defense.barrier=Math.min(3,state.defense.barrier+level);else if(key==="revival")state.defense.revivalLevel=Math.max(state.defense.revivalLevel,value);else if(key==="nextWaveDouble")state.special.nextWaveDoubleTarget=state.wave+1;else if(key==="extraCandidates")state.special.extraCandidates=true;else if(key==="reroll")state.special.rerollUsed=0;else if(key==="appearanceUp")state.special.appearanceAdjustments.STATUS+=5;else if(key==="appearanceDown")state.special.appearanceAdjustments.ABILITY-=5;}
 function currentLevelFor(key){return modLevels[key]||0;}
 function showUpgrades(){const box=$("upgradeChoices");box.innerHTML="";const doubleNow=state.special.nextWaveDoubleTarget===state.wave;const count=doubleNow?2:(state.special.extraCandidates?5:4);makeModificationChoices(count).forEach(u=>{const current=currentLevelFor(u.key);const effectiveLevel=keyIsStatus(u.key)?(u.level===current?Math.min(5,current+1):Math.max(current,u.level)):u.level;const value=keyIsStatus(u.key)?MOD_VALUES[u.key][effectiveLevel]:ABILITY_VALUES[u.key]?.[effectiveLevel]??u.level;const b=document.createElement("button");b.className="upgrade-choice";const suffix=keyIsStatus(u.key)?"+"+value:""+abilityDisplay(u.key,value);b.innerHTML="<b>"+MOD_NAMES[u.key]+" / Lv."+u.level+"</b><span>"+(keyIsStatus(u.key)?"現在 Lv."+current+" → 取得後 Lv."+effectiveLevel:"取得効果")+"</span><em>"+suffix+"</em>";b.addEventListener("click",()=>applyUpgrade(u));box.appendChild(b)});if(state.special.rerollUsed<5){const rb=document.createElement("button");rb.className="upgrade-utility";const cost=100*Math.pow(2,state.special.rerollUsed);rb.textContent="REROLL // "+cost+" SP";rb.addEventListener("click",()=>{if(state.sp<cost)return flash("SP不足");state.sp-=cost;state.special.rerollUsed++;showUpgrades()});box.appendChild(rb);} $("upgradeSub").textContent="WAVE "+state.wave+" CLEAR // SELECT 1 / "+count;$("upgradePanel").classList.remove("hidden")}
-function keyIsStatus(key){return STAT_KEYS.includes(key)}
+function keyIsStatus(key){return key in MOD_VALUES}
 function abilityDisplay(key,value){if(["shootReduction","meleeReduction","hpRegen","onKillHeal","critRate","critDamage"].includes(key))return "+"+value+"%";if(key==="penetration"||key==="burn"||key==="stun"||key==="barrier")return "+"+value;if(key==="revival")return "復活時HP "+value+"%";return "有効";}
-function applyUpgrade(mod){const current=modLevels[mod.key]||0;if(keyIsStatus(mod.key)){const maxLevel=mod.key==="magazine"?3:5;if(mod.level===current)modLevels[mod.key]=Math.min(maxLevel,current+1);else if(mod.level>current)modLevels[mod.key]=mod.level;else return flash("LOWER LEVEL // NO CHANGE");}else{applyAbility(mod.key,mod.level);}const oldMax=state.maxHp;rebuildPlayerStats();if(mod.key==="hp")state.hp=Math.min(state.maxHp,state.hp+(state.maxHp-oldMax));if(mod.key==="magazine")syncTowerMagazines();state.enhance++;updateHUD();$("statPanel").classList.add("hidden");$("upgradePanel").classList.add("hidden");flash("MOD INSTALLED // "+MOD_NAMES[mod.key]+" Lv."+modLevels[mod.key]);if(state.mode==="story"){if(state.wave>=5){endGame(true);return}showStory(state.wave)}}
+function applyUpgrade(mod){const current=modLevels[mod.key]||0;if(keyIsStatus(mod.key)){const maxLevel=mod.key==="magazine"?3:5;if(mod.level===current)modLevels[mod.key]=Math.min(maxLevel,current+1);else if(mod.level>current)modLevels[mod.key]=mod.level;else return flash("LOWER LEVEL // NO CHANGE");}else{applyAbility(mod.key,mod.level);}const oldMax=state.maxHp;rebuildPlayerStats();if(mod.key==="hp")state.hp=Math.min(state.maxHp,state.hp+(state.maxHp-oldMax));state.enhance++;updateHUD();$("statPanel").classList.add("hidden");$("upgradePanel").classList.add("hidden");flash("MOD INSTALLED // "+MOD_NAMES[mod.key]+" Lv."+modLevels[mod.key]);if(state.mode==="story"){if(state.wave>=5){endGame(true);return}showStory(state.wave)}}
 function update(dt){if(!state.running)return;
 if(state.waveActive){state.phaseElapsed+=dt;state.hp=Math.min(state.maxHp,state.hp+state.maxHp*(state.abilities.hpRegen/100)*dt);const next=state.phaseQueue[0];if(next&&state.enemies.length<state.maxSimultaneous&&state.phaseElapsed>=next.at){spawnEnemy(next.enemy);state.phaseQueue.shift()}if(!next&&state.enemies.length===0){const nextPhase=state.phaseIndex+1;const hasNext=state.waveConfig&&state.waveConfig.compositions.some(name=>window.MONAXIA_WAVES.COMPOSITIONS[name].phases[nextPhase]);if(hasNext){state.phaseIndex=nextPhase;beginPhase()}else{state.waveActive=false;state.sp+=Math.round((25+state.wave*8));flash("WAVE CLEAR // ENHANCEMENT READY");showUpgrades()}}}
 for(const e of [...state.enemies]){const now=performance.now()/1000;if(e.stunUntil&&now<e.stunUntil)continue;if(e.burnUntil&&now<e.burnUntil){e.burnTick=(e.burnTick||0)+dt;if(e.burnTick>=.5){e.burnTick=0;e.hp-=Math.max(1,e.burnDamage-e.defense*.25);if(e.hp<=0){hit(e,0,0);continue}}}if(advanceEnemy(e,dt)){state.enemies.splice(state.enemies.indexOf(e),1);const melee=(e.type==="fast"||e.type==="slow"||e.type==="eliteM"||e.type==="bossM");damagePlayer(e.attack,melee?(e.type==="slow"?"slow":"melee"):"ranged");if(!state.running)return;}
-updateHeroWeapon(dt);\nfor(const t of state.towers){if(t.reloading>0){t.reloading-=dt;if(t.reloading<=0)t.ammo=t.maxAmmo;continue}t.cool-=dt;if(t.cool<=0)fire(t)}
-for(const s of [...state.shots]){
+updateHeroWeapon(dt);\nfor(const s of [...state.shots]){
   if(s.type==="subRocket"&&s.target&&state.enemies.includes(s.target)){
     const tx=s.target.x-s.x,ty=s.target.y-s.y,d=Math.hypot(tx,ty)||1;
     const turn=Math.min(1,s.homing*dt);
@@ -199,12 +198,12 @@ function draw(){ctx.fillStyle="#f2f6f9";ctx.fillRect(0,0,W,H);
 for(let x=0;x<W;x+=16){ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(x,0,8,H)}
 ctx.fillStyle="#c7d9e5";for(let i=0;i<18;i++){const x=(i*73)%W,y=(i*47)%H;ctx.fillRect(x,y,18,2)}
 ctx.lineWidth=30;ctx.strokeStyle="#b8c8d2";ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);for(let i=1;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);ctx.stroke();
-ctx.lineWidth=2;ctx.strokeStyle="#6f8798";ctx.stroke();drawBase(456,190);drawHero(35,38);
+ctx.lineWidth=2;ctx.strokeStyle="#6f8798";ctx.stroke();drawBase(PLAYER.x,PLAYER.y);drawHero(PLAYER.x,PLAYER.y);
 for(const e of state.enemies)drawEnemy(e);for(const s of state.shots)drawShot(s);for(const p of state.enemyProjectiles){ctx.fillStyle="#d94b4b";ctx.fillRect(p.x|0,p.y|0,3,3)}
 for(const p of state.particles){
   if(p.beam){
     ctx.save();ctx.strokeStyle="#39a96b";ctx.lineWidth=4;ctx.globalAlpha=Math.max(0,p.life/.35);
-    ctx.beginPath();ctx.moveTo(35,38);ctx.lineTo(35+p.dx*700,38+p.dy*700);ctx.stroke();ctx.restore();
+    ctx.beginPath();ctx.moveTo(PLAYER.x,PLAYER.y);ctx.lineTo(PLAYER.x+p.dx*700,PLAYER.y+p.dy*700);ctx.stroke();ctx.restore();
   }else{ctx.fillStyle="#f0c84b";ctx.fillRect(p.x|0,p.y|0,2,2)}
 }}
 function drawHero(x,y){ctx.strokeStyle="#39a96b";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+state.aim.x*22,y+state.aim.y*22);ctx.stroke();ctx.fillStyle="#fff";ctx.fillRect(x-5,y-8,10,12);ctx.fillStyle="#1e78d7";ctx.fillRect(x-4,y-11,8,5);ctx.fillStyle="#102033";ctx.fillRect(x-3,y-3,2,2);ctx.fillRect(x+1,y-3,2,2);ctx.fillStyle="#39a96b";ctx.fillRect(x-8,y+4,16,3);ctx.fillStyle="#f0c84b";ctx.fillRect(x+8,y-1,6,2)}
