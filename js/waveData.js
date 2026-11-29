@@ -133,8 +133,8 @@ const COMPOSITIONS = {
   "処理速度試験1": {
     firstWave:1,
     phases:[
-      [{enemy:"small",count:30}],
-      [{enemy:"small",count:30}]
+      [{enemy:"small",count:25}],
+      [{enemy:"small",count:25}]
     ]
   },
   "近接型構築1": {
@@ -225,7 +225,7 @@ const COMPOSITIONS = {
     firstWave:20,
     phases:[
       [{enemy:"large",count:6},{enemy:"heavy",count:3}],
-      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1}]
+      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"ground",count:1}]
     ]
   },
   "プレイヤーキラー2": {
