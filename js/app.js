@@ -163,9 +163,9 @@ function damagePlayer(raw,type){let damage=raw;const reduction=(type==="melee"?s
 function enemyAttackInterval(e){
   const d=window.MONAXIA_WAVES?.ENEMY_TYPES?.[e.type];
   if(!d)return 1;
-  if(d.fireInterval>0)return clamp(d.fireInterval/60,.12,3);
-  if(d.attackSpeed>0)return clamp(1/d.attackSpeed,.12,3);
-  return 1;
+  // attackInterval is measured in frames: lower value = faster attack.
+  // 60 frames = 1 second at the game's target update rate.
+  return clamp(d.attackInterval/60,.05,3);
 }
 function enemyProjectileSpeed(e,fallback=110){
   const d=window.MONAXIA_WAVES?.ENEMY_TYPES?.[e.type];
