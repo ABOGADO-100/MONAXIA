@@ -361,9 +361,10 @@ function updateEnemyAttacks(dt){
     }
     if(e.type==="bossM"&&e.hp<e.maxHp*.5&&!e.phaseTriggered){
       e.phaseTriggered=true;e.defense*=.7;e.attack*=1.5;
+      const split=enemySpecialData(e)?.split||{};
       flash("MELEE BOSS // SPLIT");
-      for(let i=0;i<3;i++){
-        const child={...e,type:"bossM",x:e.x+(i-1)*12,y:e.y+((i%2)*10-5),hp:e.maxHp*.28,maxHp:e.maxHp*.28,r:9,defense:e.defense*.8,attack:e.attack*.7,splitCount:0,phaseTriggered:true,attackCooldown:.5,specialCooldown:99,dissipateTimer:1.2};
+      for(let i=0;i<(split.count??3);i++){
+        const child={...e,type:"bossM",x:e.x+(i-1)*12,y:e.y+((i%2)*10-5),hp:e.maxHp*(split.hpRatio??.28),maxHp:e.maxHp*(split.hpRatio??.28),r:9,defense:e.defense*(split.defenseRatio??.8),attack:e.attack*(split.attackRatio??.7),splitCount:0,phaseTriggered:true,attackCooldown:.5,specialCooldown:99,dissipateTimer:split.dissipate??1.2};
         state.enemies.push(child)
       }
       const idx=state.enemies.indexOf(e);if(idx>=0)state.enemies.splice(idx,1);continue
