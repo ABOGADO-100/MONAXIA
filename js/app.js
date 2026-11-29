@@ -1,5 +1,13 @@
 (()=>{"use strict";
-const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;\nconst waveBalanceDiagnostics=window.MONAXIA_WAVES?.buildWaveBalanceDiagnostics?.(1)||[];\nif(waveBalanceDiagnostics.some(r=>r.warnings?.length)) console.warn("MONAXIA balance diagnostics:",waveBalanceDiagnostics.filter(r=>r.warnings.length));
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;\nconst waveBalanceDiagnostics=window.MONAXIA_WAVES?.buildWaveBalanceDiagnostics?.(1)||[];
+const waveBalanceSummary=window.MONAXIA_WAVES?.buildWaveBalanceSummary?.(1)||[];
+if(waveBalanceDiagnostics.some(r=>r.warnings?.length)) console.warn("MONAXIA balance diagnostics:",waveBalanceDiagnostics.filter(r=>r.warnings.length));
+if(waveBalanceSummary.length){
+  console.groupCollapsed("MONAXIA // WAVE BALANCE REPORT");
+  console.table(waveBalanceSummary.map(r=>({WAVE:r.wave,TYPE:r.kind,ENEMIES:r.enemies,HP:r.totalHp,ATTACK:r.totalAttack,PRESSURE:r.totalAttackPressure,"HP x":r.hpRatio,"ATK x":r.attackRatio,"PRESSURE x":r.attackPressureRatio,WARNINGS:r.warnings.join(",")})));
+  console.log(window.MONAXIA_WAVES?.formatWaveBalanceReport?.(1)||"");
+  console.groupEnd();
+}
 const W=canvas.width,H=canvas.height;const PLAYER={x:48,y:135};
 const path=[{x:490,y:135},{x:430,y:135},{x:360,y:135},{x:290,y:135},{x:220,y:135},{x:150,y:135},{x:90,y:135},{x:48,y:135}];
 const STARTING_BUILDS={
