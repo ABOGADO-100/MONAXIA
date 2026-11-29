@@ -172,7 +172,8 @@ function applyUpgrade(mod){const current=modLevels[mod.key]||0;if(keyIsStatus(mo
 function update(dt){if(!state.running)return;
 if(state.waveActive){state.phaseElapsed+=dt;state.hp=Math.min(state.maxHp,state.hp+state.maxHp*(state.abilities.hpRegen/100)*dt);const next=state.phaseQueue[0];if(next&&state.enemies.length<state.maxSimultaneous&&state.phaseElapsed>=next.at){spawnEnemy(next.enemy);state.phaseQueue.shift()}if(!next&&state.enemies.length===0){const nextPhase=state.phaseIndex+1;const hasNext=state.waveConfig&&state.waveConfig.compositions.some(name=>window.MONAXIA_WAVES.COMPOSITIONS[name].phases[nextPhase]);if(hasNext){state.phaseIndex=nextPhase;beginPhase()}else{state.waveActive=false;state.sp+=Math.round((25+state.wave*8));flash("WAVE CLEAR // ENHANCEMENT READY");showUpgrades()}}}
 for(const e of [...state.enemies]){const now=performance.now()/1000;if(e.stunUntil&&now<e.stunUntil)continue;if(e.burnUntil&&now<e.burnUntil){e.burnTick=(e.burnTick||0)+dt;if(e.burnTick>=.5){e.burnTick=0;e.hp-=Math.max(1,e.burnDamage-e.defense*.25);if(e.hp<=0){hit(e,0,0);continue}}}if(advanceEnemy(e,dt)){state.enemies.splice(state.enemies.indexOf(e),1);const melee=(e.type==="fast"||e.type==="slow"||e.type==="eliteM"||e.type==="bossM");damagePlayer(e.attack,melee?(e.type==="slow"?"slow":"melee"):"ranged");if(!state.running)return;}
-updateHeroWeapon(dt);\nfor(const s of [...state.shots]){
+updateHeroWeapon(dt);
+for(const s of [...state.shots]){
   if(s.type==="subRocket"&&s.target&&state.enemies.includes(s.target)){
     const tx=s.target.x-s.x,ty=s.target.y-s.y,d=Math.hypot(tx,ty)||1;
     const turn=Math.min(1,s.homing*dt);
@@ -218,12 +219,12 @@ function endGame(win){state.running=false;state.waveActive=false;$("upgradePanel
 function point(ev){const r=canvas.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
 canvas.addEventListener("pointermove",ev=>{
   if(!state.running)return;
-  const p=point(ev),dx=p.x-35,dy=p.y-38,len=Math.hypot(dx,dy)||1;state.aim={x:dx/len,y:dy/len};
+  const p=point(ev),dx=p.x-PLAYER.x,dy=p.y-PLAYER.y,len=Math.hypot(dx,dy)||1;state.aim={x:dx/len,y:dy/len};
 });
 canvas.addEventListener("pointerdown",ev=>{
   if(state.running&&!$("upgradePanel").classList.contains("hidden"))return;
   if(!state.running)return;
-  const p=point(ev),dx=p.x-35,dy=p.y-38,len=Math.hypot(dx,dy)||1;
+  const p=point(ev),dx=p.x-PLAYER.x,dy=p.y-PLAYER.y,len=Math.hypot(dx,dy)||1;
   state.aim={x:dx/len,y:dy/len};state.firing=true;
 });
 canvas.addEventListener("pointerup",()=>state.firing=false);
