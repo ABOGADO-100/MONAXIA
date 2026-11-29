@@ -2,7 +2,15 @@
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;
 const W=canvas.width,H=canvas.height;
 const path=[{x:-10,y:70},{x:100,y:70},{x:100,y:205},{x:245,y:205},{x:245,y:105},{x:370,y:105},{x:370,y:190},{x:490,y:190}];
-const START_STATS={hp:100,attack:20,rate:50,bulletSpeed:50,reload:50,accuracy:50};
+const STARTING_BUILDS={
+  standard:{name:"STANDARD",stats:{hp:100,attack:20,rate:50,bulletSpeed:50,reload:50,accuracy:50}},
+  rapid:{name:"RAPID FIRE",stats:{hp:85,attack:14,rate:90,bulletSpeed:55,reload:80,accuracy:45}},
+  heavy:{name:"HEAVY",stats:{hp:130,attack:40,rate:25,bulletSpeed:45,reload:30,accuracy:55}},
+  sniper:{name:"SNIPER",stats:{hp:80,attack:55,rate:15,bulletSpeed:95,reload:35,accuracy:95}},
+  mobile:{name:"MOBILE",stats:{hp:90,attack:18,rate:65,bulletSpeed:80,reload:70,accuracy:65}}
+};
+let selectedBuild="standard";
+const START_STATS=STARTING_BUILDS.standard.stats;
 const STAT_KEYS=["hp","attack","rate","bulletSpeed","reload","accuracy"];
 const state={mode:null,running:false,gold:200,hp:100,maxHp:100,wave:0,enemies:[],towers:[],shots:[],particles:[],spawnLeft:0,spawnTimer:0,waveActive:false,last:0,selected:"gun",enhance:0,hero:{power:1,armor:0,reactor:0,reflex:0},playerStats:{...START_STATS},waveConfig:null,phaseIndex:0,phaseQueue:[],phaseElapsed:0,maxSimultaneous:5};
 const defs={gun:{cost:75,range:68,rate:.48,damage:9,color:"#1e78d7"},cannon:{cost:140,range:82,rate:1.15,damage:28,color:"#f0c84b",splash:18},laser:{cost:220,range:105,rate:.12,damage:5,color:"#39a96b"}};
@@ -20,7 +28,7 @@ const upgrades=[
 {key:"reflex",name:"WHITE REFLEX",desc:"反射強化。タワーの攻撃間隔を短縮。",value:"-10% RATE"}
 ];
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function reset(mode){state.mode=mode;state.running=true;state.gold=200;state.hp=100;state.maxHp=100;state.wave=0;state.enemies=[];state.towers=[];state.shots=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.playerStats={...START_STATS};state.waveConfig=null;state.phaseIndex=0;state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
+function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.gold=200;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.towers=[];state.shots=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.playerStats={...build.stats};state.waveConfig=null;state.phaseIndex=0;state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
 function showStory(i){if(i>=story.length){$("storyPanel").classList.add("hidden");return}$("storyLabel").textContent=story[i][0];$("storyText").textContent=story[i][1];$("storyPanel").classList.remove("hidden")}
 function randBetween(a,b){return a+Math.random()*(b-a)}
 function effectiveStat(raw){let value=Math.max(0,raw),whole=Math.floor(value/100),rest=value-whole*100,total=0;for(let i=0;i<whole;i++)total+=100*Math.max(0,1-i*.005);total+=rest*Math.max(0,1-whole*.005);return total}
@@ -65,6 +73,7 @@ function endGame(win){state.running=false;state.waveActive=false;$("upgradePanel
 function point(ev){const r=canvas.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
 canvas.addEventListener("pointerdown",ev=>{if(state.running&&!$("upgradePanel").classList.contains("hidden"))return;if(state.running){const p=point(ev);placeTower(p.x,p.y)}});
 document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>reset(b.dataset.mode)));
+document.querySelectorAll("[data-template]").forEach(b=>b.addEventListener("click",()=>{selectedBuild=b.dataset.template;document.querySelectorAll("[data-template]").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");}));
 document.querySelectorAll("[data-tower]").forEach(b=>b.addEventListener("click",()=>{state.selected=b.dataset.tower;document.querySelectorAll(".tower-btn").forEach(x=>x.classList.remove("selected"));b.classList.add("selected")}));
 $("waveBtn").addEventListener("click",startWave);$("storyNext").addEventListener("click",()=>$("storyPanel").classList.add("hidden"));
 $("retryBtn").addEventListener("click",()=>reset(state.mode));$("menuBtn").addEventListener("click",()=>{state.running=false;$("gameOver").classList.add("hidden");$("controls").classList.add("hidden");$("menu").classList.remove("hidden")});
