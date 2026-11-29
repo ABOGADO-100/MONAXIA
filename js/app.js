@@ -119,13 +119,14 @@ function useSubweapon(){
     const target=nearestEnemy(w.range);
     if(!target)return flash("NO TARGET");
     for(const e of [...state.enemies]){
-      if(Math.hypot(e.x-target.x,e.y-target.y)<=16&&Math.hypot(e.x-35,e.y-38)<=w.range)hit(e,damage,true);
+      if(Math.hypot(e.x-target.x,e.y-target.y)<=16&&Math.hypot(e.x-35,e.y-38)<=w.range)hit(e,damage,0,true);
     }
     burst(target.x,target.y,16);
   }else if(state.subweapon.key==="rocket"){
-    const targets=[...state.enemies].sort((a,b)=>Math.hypot(a.x-35,a.y-38)-Math.hypot(b.x-35,b.y-38)).slice(0,w.shots);
+    const targets=[...state.enemies].sort((a,b)=>Math.hypot(a.x-35,a.y-38)-Math.hypot(b.x-35,b.y-38));
     if(!targets.length)return flash("NO TARGET");
-    for(const target of targets){
+    for(let i=0;i<w.shots;i++){
+      const target=targets[i%targets.length];
       const angle=Math.atan2(target.y-38,target.x-35)+(Math.random()-.5)*w.spread;
       state.shots.push({x:35,y:38,target,damage,type:"subRocket",speed:180,dx:Math.cos(angle),dy:Math.sin(angle),homing:w.homing,radius:w.radius,hitTargets:[]});
     }
@@ -147,7 +148,7 @@ function updateHeroWeapon(dt){
 }
 function fire(t){const d=defs[t.type];if(t.reloading>0)return;if(t.ammo<=0){t.reloading=reloadSeconds();return;}
 let target=null,best=-1;for(const e of state.enemies){const dist=Math.hypot(e.x-t.x,e.y-t.y);if(dist<=d.range&&e.seg>best){best=e.seg;target=e}}if(!target)return;const rateScale=50/effectiveStat(state.playerStats.rate);t.cool=d.rate*rateScale*(1-.1*state.hero.reflex);t.ammo--;if(t.ammo<=0)t.reloading=reloadSeconds();const attackScale=effectiveStat(state.playerStats.attack)/20;const bulletSpeedScale=effectiveStat(state.playerStats.bulletSpeed)/50;const accuracy=effectiveStat(state.playerStats.accuracy);const spread=(1-clamp(accuracy/100,0,1))*0.22;const angle=Math.atan2(target.y-t.y,target.x-t.x)+(Math.random()-.5)*spread;let damage=d.damage*attackScale*state.hero.power;const crit=Math.random()<state.abilities.critRate/100;if(crit)damage*=1+state.abilities.critDamage/100;state.shots.push({x:t.x,y:t.y,target,damage,type:t.type,speed:(t.type==="laser"?220:150)*bulletSpeedScale,splash:d.splash||0,dx:Math.cos(angle),dy:Math.sin(angle),penetration:state.abilities.penetration,hitTargets:[]})}
-function hit(e,damage,splash){const reduced=Math.max(1,damage-e.defense);e.hp-=reduced;if(state.abilities.burn>0){e.burnUntil=performance.now()/1000+3;e.burnDamage=state.playerStats.attack*(state.abilities.burn*.1);e.burnTick=0;}if(state.abilities.stun>0){e.stunAccum=(e.stunAccum||0)+state.abilities.stun;if(e.stunAccum>=e.stunResistance){e.stunUntil=performance.now()/1000+([0,.2,.3,.4,.5,.7][state.abilities.stun]||.2);e.stunAccum=0;}}
+function hit(e,damage,splash,ignoreDefense=false){const reduced=ignoreDefense?Math.max(1,damage):Math.max(1,damage-e.defense);e.hp-=reduced;if(state.abilities.burn>0){e.burnUntil=performance.now()/1000+3;e.burnDamage=state.playerStats.attack*(state.abilities.burn*.1);e.burnTick=0;}if(state.abilities.stun>0){e.stunAccum=(e.stunAccum||0)+state.abilities.stun;if(e.stunAccum>=e.stunResistance){e.stunUntil=performance.now()/1000+([0,.2,.3,.4,.5,.7][state.abilities.stun]||.2);e.stunAccum=0;}}
 if(splash)for(const o of state.enemies)if(o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<splash)o.hp-=Math.max(1,damage*.35-o.defense);if(e.hp<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);state.sp+=Math.round(e.reward*(1+.18*state.hero.reactor));state.kills++;if(state.abilities.onKillHeal>0)state.hp=Math.min(state.maxHp,state.hp+state.maxHp*state.abilities.onKillHeal/100);burst(e.x,e.y,7)}}
 function burst(x,y,n){for(let i=0;i<n;i++)state.particles.push({x,y,vx:(Math.random()-.5)*35,vy:(Math.random()-.5)*35,life:.3+Math.random()*.25})}
 function reloadSeconds(){const r=effectiveStat(state.playerStats.reload);return clamp(1.8*(50/r),.25,4);}
