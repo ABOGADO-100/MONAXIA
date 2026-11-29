@@ -171,93 +171,76 @@ function enemyProjectileSpeed(e,fallback=110){
   const d=window.MONAXIA_WAVES?.ENEMY_TYPES?.[e.type];
   return d&&d.bulletSpeed>0?d.bulletSpeed*4:fallback;
 }
-function enemySpecialInterval(e,multiplier=4){
-  return enemyAttackInterval(e)*multiplier;
+function enemySpecialInterval(e){
+  const d=window.MONAXIA_WAVES?.ENEMY_TYPES?.[e.type];
+  const s=window.MONAXIA_WAVES?.ENEMY_SPECIALS?.[e.type];
+  return s?.specialInterval??(d?.specialInterval??enemyAttackInterval(e)*4);
 }
-function fireEnemy(e,damage=e.attack,speed=enemyProjectileSpeed(e),kind="ranged"){const angle=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(angle),dy:Math.sin(angle),speed,damage,type:e.type,kind});}
+function enemySpecialData(e){
+  return window.MONAXIA_WAVES?.ENEMY_SPECIALS?.[e.type]||null;
+}
+function fireEnemy(e,damage=e.attack,speed=enemyProjectileSpeed(e),kind="ranged"){
+  const angle=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
+  state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(angle),dy:Math.sin(angle),speed,damage,type:e.type,kind});
+}
 function spawnInterceptableMissile(e,damage,speed=enemyProjectileSpeed(e,145),spread=.25){
   const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(Math.random()-.5)*spread;
   state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed,damage,type:e.type,kind:"interceptable",hp:1,interceptable:true,missileLife:5});
 }
+function spawnSpecialProjectile(e,data,angle){
+  const count=data.count||1;
+  for(let i=0;i<count;i++){
+    const offset=count===1?0:(i-(count-1)/2)*(data.spread/(count-1));
+    const aa=angle+offset;
+    state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:data.speed,damage:e.attack*data.damage,type:e.type,kind:data.kind||"ranged"});
+  }
+}
 function eliteAttack(e){
-  if(e.type==="eliteS"){
-    const pattern=e.attackPattern=(e.attackPattern||0)%3;
-    e.attackPattern++;
-    if(pattern===0){
-      fireEnemy(e,e.attack,180,"eliteLaser");
-      flash("ELITE SHOOTER // LASER");
-    }else if(pattern===1){
-      e.beamWarning=.35;
-      e.beamAngle=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
-      flash("ELITE SHOOTER // BEAM WARNING");
-    }else{
-      for(let i=0;i<4;i++)spawnInterceptableMissile(e,e.attack*.35,enemyProjectileSpeed(e,145),.24);
-      flash("ELITE SHOOTER // MISSILES");
-    }
-  }else if(e.type==="eliteM"){
-    const pattern=e.attackPattern=(e.attackPattern||0)%3;
-    e.attackPattern++;
-    if(pattern===0){
-      e.swordWarning=.25;
-      flash("ELITE MELEE // SWORD BEAM");
-    }else if(pattern===1){
-      e.slashCount=3;
-      e.slashTimer=.15;
-      flash("ELITE MELEE // SLASH COMBO");
-    }else{
-      e.thrustWarning=.35;
-      const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
-      e.thrustDx=Math.cos(a);e.thrustDy=Math.sin(a);
-      flash("ELITE MELEE // THRUST WARNING");
-    }
+  const data=enemySpecialData(e);if(!data)return;
+  const pattern=e.attackPattern=(e.attackPattern||0)%data.attacks.length;e.attackPattern++;
+  const attack=data.attacks[pattern];
+  const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
+  if(attack.type==="projectile"){
+    spawnSpecialProjectile(e,attack,a);
+    flash(e.type==="eliteS"?"ELITE SHOOTER // LASER":"ELITE MELEE // PROJECTILES");
+  }else if(attack.type==="beam"){
+    e.beamWarning=attack.warning;e.beamAngle=a;e.beamDamage=attack.damage;e.beamWidth=attack.width;e.beamLife=attack.life;
+    flash("ELITE SHOOTER // BEAM WARNING");
+  }else if(attack.type==="missile"){
+    for(let i=0;i<attack.count;i++)spawnInterceptableMissile(e,e.attack*attack.damage,attack.speed,attack.spread);
+    flash("ELITE SHOOTER // MISSILES");
+  }else if(attack.type==="sword"){
+    e.swordWarning=attack.warning;e.swordDamage=attack.damage;e.swordRange=attack.range;e.swordWidth=attack.width;e.swordLife=attack.life;
+    flash("ELITE MELEE // SWORD BEAM");
+  }else if(attack.type==="slash"){
+    e.slashCount=attack.count;e.slashTimer=attack.interval;e.slashDamage=attack.damage;e.slashRange=attack.range;
+    flash("ELITE MELEE // SLASH COMBO");
+  }else if(attack.type==="thrust"){
+    e.thrustWarning=attack.warning;e.thrustSpeed=attack.speed;e.thrustDuration=attack.duration;e.thrustDamage=attack.damage;
+    e.thrustDx=Math.cos(a);e.thrustDy=Math.sin(a);
+    flash("ELITE MELEE // THRUST WARNING");
   }
 }
 function bossSpecial(e){
-  const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
-  if(e.type==="bossH"){
-    const pattern=e.attackPattern=(e.attackPattern||0)%4;e.attackPattern++;
-    if(pattern===0){
-      for(let i=0;i<3;i++){const aa=a+(i-1)*.12;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:190,damage:e.attack*.65,type:e.type,kind:"tripleLaser"});}
-      flash("HEAVY BOSS // 3-LASER");
-    }else if(pattern===1){
-      for(let i=0;i<12;i++){const aa=a+(i-5.5)*.045;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:260,damage:e.attack*.22,type:e.type,kind:"gatling"});}
-      flash("HEAVY BOSS // GATLING");
-    }else if(pattern===2){
-      for(let i=0;i<10;i++)spawnInterceptableMissile(e,e.attack*.45,150,.32);
-      flash("HEAVY BOSS // 10 MISSILES");
-    }else{
-      for(let i=0;i<3;i++)spawnInterceptableMissile(e,e.attack*.8,120,.16);
-      flash("HEAVY BOSS // ROCKET LAUNCHER");
-    }
-  }else if(e.type==="bossS"){
-    const pattern=e.attackPattern=(e.attackPattern||0)%3;e.attackPattern++;
-    if(pattern===0){
-      for(let i=0;i<5;i++){const aa=a+(i-2)*.16;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:210,damage:e.attack*.55,type:e.type,kind:"beam"});}
-      flash("SHOOTING BOSS // 5-BEAM BURST");
-    }else if(pattern===1){
-      e.bossBeamWarning=.4;e.bossBeamAngle=a;
-      flash("SHOOTING BOSS // BEAM WARNING");
-    }else{
-      for(let i=0;i<30;i++)spawnInterceptableMissile(e,e.attack*.3,145,.55);
-      flash("SHOOTING BOSS // 30 MISSILES");
-    }
-  }
-}
-function bossMeleeAttack(e){
-  const pattern=e.attackPattern=(e.attackPattern||0)%4;e.attackPattern++;
-  const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
-  if(pattern===0){
-    for(let i=0;i<8;i++){const aa=a+(i-3.5)*.07;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:220,damage:e.attack*.18,type:e.type,kind:"gatling"});}
-    flash("MELEE BOSS // LASER GATLING");
-  }else if(pattern===1){
-    e.swordComboWarning=.3;e.swordComboTimer=0;e.swordComboCount=3;
+  const data=enemySpecialData(e);if(!data)return;
+  const pattern=e.attackPattern=(e.attackPattern||0)%data.attacks.length;e.attackPattern++;
+  const attack=data.attacks[pattern],a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
+  if(attack.type==="projectile"){
+    spawnSpecialProjectile(e,attack,a);
+    flash(e.type==="bossH"?"HEAVY BOSS // SPECIAL":e.type==="bossS"?"SHOOTING BOSS // BURST":"MELEE BOSS // LASER GATLING");
+  }else if(attack.type==="missile"){
+    for(let i=0;i<attack.count;i++)spawnInterceptableMissile(e,e.attack*attack.damage,attack.speed,attack.spread);
+    flash("BOSS // MISSILES");
+  }else if(attack.type==="beam"){
+    e.bossBeamWarning=attack.warning;e.bossBeamAngle=a;e.bossBeamDamage=attack.damage;e.bossBeamWidth=attack.width;e.bossBeamLife=attack.life;
+    flash("BOSS // BEAM WARNING");
+  }else if(attack.type==="swordCombo"){
+    e.swordComboWarning=attack.warning;e.swordComboTimer=0;e.swordComboCount=attack.count;e.swordComboDamage=attack.damage;e.swordComboRange=attack.range;e.swordComboPerp=attack.perp;e.swordComboInterval=attack.interval;e.swordComboLife=attack.life;
     flash("MELEE BOSS // BEAM SWORD");
-  }else if(pattern===2){
-    e.bossThrustWarning=.35;e.bossThrustDx=Math.cos(a);e.bossThrustDy=Math.sin(a);
+  }else if(attack.type==="thrust"){
+    e.bossThrustWarning=attack.warning;e.bossThrustSpeed=attack.speed;e.bossThrustDuration=attack.duration;e.bossThrustDamage=attack.damage;
+    e.bossThrustDx=Math.cos(a);e.bossThrustDy=Math.sin(a);
     flash("MELEE BOSS // THRUST WARNING");
-  }else{
-    e.bossBeamWarning=.35;e.bossBeamAngle=a;
-    flash("MELEE BOSS // BEAM WARNING");
   }
 }
 function updateEnemyAttacks(dt){
