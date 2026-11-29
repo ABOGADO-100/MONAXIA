@@ -14,7 +14,7 @@
   <div class="brand"><span class="brand-mark">M</span><span>MONAXIA</span><small>NX-01 / ENHANCED HUMAN</small></div>
   <div class="stats">
     <span>GOLD <b id="gold">200</b></span>
-    <span>HP <b id="hp">20</b></span>
+    <span>HP <b id="hp">100</b></span>
     <span>WAVE <b id="wave">0</b></span>
   </div>
 </header>
@@ -56,6 +56,7 @@
   <div class="hero-status">
     <span>MONAXIA</span>
     <b id="enhanceLevel">ENH 0</b>
+    <button id="statBtn" type="button">STATS</button>
   </div>
   <button id="waveBtn" class="wave-btn">START WAVE</button>
 </section>
@@ -64,6 +65,11 @@
   <div class="story-label" id="storyLabel">DAY 01</div>
   <div id="storyText"></div>
   <button id="storyNext">CONTINUE</button>
+</section>
+
+<section id="statPanel" class="stat-panel hidden">
+  <div class="stat-head"><b>MONAXIA STATUS</b><button id="statClose" type="button">CLOSE</button></div>
+  <div id="statRows"></div>
 </section>
 
 <section id="gameOver" class="panel hidden">
