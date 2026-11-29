@@ -62,7 +62,7 @@ const raw=[];for(const entry of entries){const def=window.MONAXIA_WAVES.ENEMY_TY
 if(!raw.length)return[];let total=raw.reduce((sum,e)=>sum+e.delay,0);const scale=total>19.5?19.5/total:1;let at=0;return raw.map((e,i)=>{at+=e.delay*scale;return{enemy:e.enemy,at:Math.max(0.05,at)};})}
 function beginPhase(){state.phaseQueue=buildPhaseQueue(state.waveConfig,state.phaseIndex);state.phaseElapsed=0}
 function startWave(){if(state.waveActive||!state.running||!$("upgradePanel").classList.contains("hidden"))return;if(state.mode==="story"&&state.wave>=5){endGame(true);return}state.wave++;state.weaponPurchasedThisWave=false;state.waveConfig=chooseWaveConfig(state.wave);if(state.waveConfig&&state.waveConfig.bossRandom)state.waveConfig.compositions=[state.waveConfig.compositions[Math.floor(Math.random()*state.waveConfig.compositions.length)]];state.maxSimultaneous=state.waveConfig?(Array.isArray(state.waveConfig.maxSimultaneous)?Math.floor(randBetween(state.waveConfig.maxSimultaneous[0],state.waveConfig.maxSimultaneous[1]+1)):state.waveConfig.maxSimultaneous):5;state.phaseIndex=0;state.waveActive=true;state.phaseQueue=[];beginPhase();flash("WAVE "+state.wave+" // INCOMING");updateHUD()}
-function spawnEnemy(type){const d=window.MONAXIA_WAVES.ENEMY_TYPES[type]||window.MONAXIA_WAVES.ENEMY_TYPES.ground;const growth=enemyGrowthCorrection();const hp=d.hp*state.wave*growth;const defense=d.defense+(state.wave-1)*.2;state.enemies.push({x:path[0].x,y:path[0].y,seg:0,speed:d.speed,hp,maxHp:hp,r:type.startsWith("boss")?12:(type.startsWith("elite")?8:5),reward:d.reward,attack:d.attack*state.wave*growth,type,defense,armored:type==="heavy"||type.startsWith("boss"),range:((d.damageType==="shooting"||type==="air"||type==="eliteS"||type==="bossH"||type==="bossS")?(type.startsWith("boss")||type==="eliteS"?220:150):0),attackCooldown:randBetween((d.fireInterval||d.attackSpeed||1)*.6,(d.fireInterval||d.attackSpeed||1)*1.2),specialCooldown:randBetween(3,6),phaseTriggered:false,chargeTriggered:false,selfDestructTimer:null,selfDestructRadius:type==="small"?12:type==="medium"?22:type==="large"?32:0})}
+function spawnEnemy(type){const d=window.MONAXIA_WAVES.ENEMY_TYPES[type]||window.MONAXIA_WAVES.ENEMY_TYPES.ground;const growth=enemyGrowthCorrection();const hp=d.hp*state.wave*growth;const defense=d.defense+(state.wave-1)*.2;state.enemies.push({x:path[0].x,y:path[0].y,seg:0,speed:d.speed,hp,maxHp:hp,r:type.startsWith("boss")?12:(type.startsWith("elite")?8:5),reward:d.reward,attack:d.attack*state.wave*growth,type,defense,armored:type==="heavy"||type.startsWith("boss"),range:d.range||0,attackSpeed:d.attackSpeed||0,fireInterval:d.fireInterval||0,bulletSpeed:d.bulletSpeed||0,stunResistance:d.stunResistance||0,attackCooldown:randBetween((d.fireInterval||d.attackSpeed||1)*.6,(d.fireInterval||d.attackSpeed||1)*1.2),specialCooldown:randBetween(3,6),attackPattern:0,phaseTriggered:false,chargeTriggered:false,selfDestructTimer:null,selfDestructRadius:type==="small"?12:type==="medium"?22:type==="large"?32:0})}
 function advanceEnemy(e,dt){let remain=e.speed*dt;while(remain>0&&e.seg<path.length-1){const a=path[e.seg],b=path[e.seg+1],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),current=Math.hypot(e.x-a.x,e.y-a.y),need=len-current,step=Math.min(remain,need);e.x+=dx/len*step;e.y+=dy/len*step;remain-=step;if(step>=need-.001){e.seg++;if(e.seg>=path.length-1){e.x=b.x;e.y=b.y;return true}}}return false}
 function distanceToPath(x,y){let best=999;for(let i=0;i<path.length-1;i++){const a=path[i],b=path[i+1],dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy,t=clamp(((x-a.x)*dx+(y-a.y)*dy)/l2,0,1);best=Math.min(best,Math.hypot(x-(a.x+t*dx),y-(a.y+t*dy)))}return best}
 function heroMagazineCapacity(){return activeWeapon().mag+MOD_VALUES.magazine[modLevels.magazine||0]}
@@ -198,14 +198,51 @@ function eliteAttack(e){
   }
 }
 function bossSpecial(e){
+  const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
   if(e.type==="bossH"){
-    for(let i=0;i<3;i++){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(i-1)*.12;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:190,damage:e.attack*.65,type:e.type,kind:"tripleLaser"});}
-    for(let i=0;i<10;i++){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(Math.random()-.5)*.32;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:150,damage:e.attack*.45,type:e.type,kind:"missile"});}
-    flash("HEAVY BOSS // WEAPON SALVO");
+    const pattern=e.attackPattern=(e.attackPattern||0)%4;e.attackPattern++;
+    if(pattern===0){
+      for(let i=0;i<3;i++){const aa=a+(i-1)*.12;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:190,damage:e.attack*.65,type:e.type,kind:"tripleLaser"});}
+      flash("HEAVY BOSS // 3-LASER");
+    }else if(pattern===1){
+      for(let i=0;i<12;i++){const aa=a+(i-5.5)*.045;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:260,damage:e.attack*.22,type:e.type,kind:"gatling"});}
+      flash("HEAVY BOSS // GATLING");
+    }else if(pattern===2){
+      for(let i=0;i<10;i++){const aa=a+(Math.random()-.5)*.32;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:150,damage:e.attack*.45,type:e.type,kind:"interceptable",hp:1,interceptable:true});}
+      flash("HEAVY BOSS // 10 MISSILES");
+    }else{
+      for(let i=0;i<3;i++){const aa=a+(i-1)*.16;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:120,damage:e.attack*.8,type:e.type,kind:"interceptable",hp:1,interceptable:true});}
+      flash("HEAVY BOSS // ROCKET LAUNCHER");
+    }
   }else if(e.type==="bossS"){
-    for(let i=0;i<5;i++){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(i-2)*.16;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:210,damage:e.attack*.55,type:e.type,kind:"beam"});}
-    for(let i=0;i<30;i++){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(Math.random()-.5)*.55;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:145,damage:e.attack*.3,type:e.type,kind:"missile"});}
-    flash("SHOOTING BOSS // BARRAGE");
+    const pattern=e.attackPattern=(e.attackPattern||0)%3;e.attackPattern++;
+    if(pattern===0){
+      for(let i=0;i<5;i++){const aa=a+(i-2)*.16;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:210,damage:e.attack*.55,type:e.type,kind:"beam"});}
+      flash("SHOOTING BOSS // 5-BEAM BURST");
+    }else if(pattern===1){
+      e.bossBeamWarning=.4;e.bossBeamAngle=a;
+      flash("SHOOTING BOSS // BEAM WARNING");
+    }else{
+      for(let i=0;i<30;i++){const aa=a+(Math.random()-.5)*.55;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:145,damage:e.attack*.3,type:e.type,kind:"interceptable",hp:1,interceptable:true});}
+      flash("SHOOTING BOSS // 30 MISSILES");
+    }
+  }
+}
+function bossMeleeAttack(e){
+  const pattern=e.attackPattern=(e.attackPattern||0)%4;e.attackPattern++;
+  const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
+  if(pattern===0){
+    for(let i=0;i<8;i++){const aa=a+(i-3.5)*.07;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:220,damage:e.attack*.18,type:e.type,kind:"gatling"});}
+    flash("MELEE BOSS // LASER GATLING");
+  }else if(pattern===1){
+    e.swordComboWarning=.3;e.swordComboTimer=0;e.swordComboCount=3;
+    flash("MELEE BOSS // BEAM SWORD");
+  }else if(pattern===2){
+    e.bossThrustWarning=.35;e.bossThrustDx=Math.cos(a);e.bossThrustDy=Math.sin(a);
+    flash("MELEE BOSS // THRUST WARNING");
+  }else{
+    e.bossBeamWarning=.35;e.bossBeamAngle=a;
+    flash("MELEE BOSS // BEAM WARNING");
   }
 }
 function updateEnemyAttacks(dt){
@@ -214,7 +251,7 @@ function updateEnemyAttacks(dt){
     if(e.dissipateTimer!==undefined){e.dissipateTimer-=dt;if(e.dissipateTimer<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);continue}}
     if(e.chargeWarning){e.chargeWarning-=dt;if(e.chargeWarning<=0){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);e.chargeInvulnerable=true;e.chargeTimer=.65;e.chargeSpeed=520;e.chargeDx=Math.cos(a);e.chargeDy=Math.sin(a);flash("SHOOTING BOSS // CHARGE");}continue}
     if(e.chargeInvulnerable){e.chargeTimer-=dt;e.x+=e.chargeDx*e.chargeSpeed*dt;e.y+=e.chargeDy*e.chargeSpeed*dt;if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<10){if(state.defense.barrier>0){state.defense.barrier--;flash("BARRIER // CHARGE BLOCKED")}else damagePlayer(e.attack*2,"bossCharge");e.chargeInvulnerable=false;e.chargeSpeed=0;e.chargeTimer=0;continue}if(e.chargeTimer<=0){e.chargeInvulnerable=false;e.chargeSpeed=0}continue}
-    if((e.type==="bossH"||e.type==="bossS")&&e.hp<e.maxHp*.5&&!e.phaseTriggered){e.phaseTriggered=true;e.defense*=.7;e.specialCooldown=1;flash("BOSS // SECOND PHASE");}
+    if((e.type==="bossH"||e.type==="bossS"||e.type==="bossM")&&e.hp<e.maxHp*.5&&!e.phaseTriggered){e.phaseTriggered=true;e.defense*=.7;e.stunResistance*=.7;if(e.type==="bossH")e.attack*=2;if(e.type==="bossM")e.attack*=1.5;e.specialCooldown=1;flash("BOSS // SECOND PHASE");}
     if(e.type==="bossS"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){
       e.specialCooldown=5;
       bossSpecial(e);
@@ -222,7 +259,18 @@ function updateEnemyAttacks(dt){
       flash("SHOOTING BOSS // CHARGE WARNING");
       continue
     }
-    if(e.type==="bossH"&&e.specialCooldown<=0){e.specialCooldown=6;bossSpecial(e);continue}
+    if(e.type==="bossS"&&e.bossBeamWarning){
+      e.bossBeamWarning-=dt;
+      if(e.bossBeamWarning<=0){
+        const aa=e.bossBeamAngle,dx=Math.cos(aa),dy=Math.sin(aa),ex=PLAYER.x-e.x,ey=PLAYER.y-e.y;
+        const along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
+        if(along>=0&&perp<=9)damagePlayer(e.attack*1.35,"ranged");
+        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:.28,enemyBeam:true,dx,dy});
+      }
+      continue
+    }
+    if(e.type==="bossH"&&e.specialCooldown<=0){e.specialCooldown=4.5;bossSpecial(e);continue}
+    if(e.type==="bossM"&&e.specialCooldown<=0){e.specialCooldown=4.2;bossMeleeAttack(e);continue}
     if(e.type==="eliteS"&&e.beamWarning){
       e.beamWarning-=dt;
       if(e.beamWarning<=0){
@@ -271,6 +319,48 @@ function updateEnemyAttacks(dt){
       if(e.thrustTimer<=0)e.thrustSpeed=0;
       continue
     }
+    if(e.type==="bossM"&&e.swordComboWarning){
+      e.swordComboWarning-=dt;
+      if(e.swordComboWarning<=0){e.swordComboWarning=0;e.swordComboTimer=0}
+      continue
+    }
+    if(e.type==="bossM"&&e.swordComboCount>0){
+      e.swordComboTimer-=dt;
+      if(e.swordComboTimer<=0){
+        const aa=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x),dx=Math.cos(aa),dy=Math.sin(aa),ex=PLAYER.x-e.x,ey=PLAYER.y-e.y;
+        const along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
+        if(along>=0&&along<=58&&perp<=12)damagePlayer(e.attack*.5,"melee");
+        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:.16,enemySword:true,dx,dy});
+        e.swordComboCount--;e.swordComboTimer=e.swordComboCount>0?.16:999;
+        if(e.swordComboCount<=0){delete e.swordComboCount;delete e.swordComboTimer}
+      }
+      continue
+    }
+    if(e.type==="bossM"&&e.bossThrustWarning){
+      e.bossThrustWarning-=dt;
+      if(e.bossThrustWarning<=0){
+        e.bossThrustTimer=.32;e.bossThrustSpeed=500;
+      }
+      continue
+    }
+    if(e.type==="bossM"&&e.bossThrustTimer){
+      e.bossThrustTimer-=dt;e.x+=e.bossThrustDx*e.bossThrustSpeed*dt;e.y+=e.bossThrustDy*e.bossThrustSpeed*dt;
+      if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<10){
+        damagePlayer(e.attack*1.5,"melee");e.bossThrustTimer=0;e.bossThrustSpeed=0;continue
+      }
+      if(e.bossThrustTimer<=0)e.bossThrustSpeed=0;
+      continue
+    }
+    if(e.type==="bossM"&&e.bossBeamWarning){
+      e.bossBeamWarning-=dt;
+      if(e.bossBeamWarning<=0){
+        const aa=e.bossBeamAngle,dx=Math.cos(aa),dy=Math.sin(aa),ex=PLAYER.x-e.x,ey=PLAYER.y;
+        const along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
+        if(along>=0&&perp<=10)damagePlayer(e.attack*1.2,"melee");
+        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:.22,enemyBeam:true,dx,dy});
+      }
+      continue
+    }
     if(e.type==="bossM"&&e.hp<e.maxHp*.5&&!e.phaseTriggered){
       e.phaseTriggered=true;e.defense*=.7;e.attack*=1.5;
       flash("MELEE BOSS // SPLIT");
@@ -288,7 +378,7 @@ function updateEnemyAttacks(dt){
         e.attackCooldown=randBetween(e.type.startsWith("elite")?.8:1.2,e.type.startsWith("elite")?1.4:2.2);
       }
     }
-    if((e.type==="heavy"||e.type==="bossH")&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){e.specialCooldown=4;for(let i=0;i<3;i++){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(Math.random()-.5)*.3;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:170,damage:e.attack*.7,type:e.type,kind:"interceptable"});}}
+    if(e.type==="heavy"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){e.specialCooldown=4;for(let i=0;i<3;i++){const aa=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(Math.random()-.5)*.3;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:170,damage:e.attack*.7,type:e.type,kind:"interceptable",hp:1,interceptable:true});}flash("HEAVY // INTERCEPTABLE MISSILES");}
   }
   for(const p of [...state.enemyProjectiles]){
     p.x+=p.dx*p.speed*dt;p.y+=p.dy*p.speed*dt;
