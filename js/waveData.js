@@ -56,8 +56,8 @@ const COMPOSITIONS = {
   "空爆構築1": {
     firstWave:5,
     phases:[
-      [{enemy:"air",count:6},{enemy:"ground",count:4}],
-      [{enemy:"ground",count:3},{enemy:"air",count:5},{enemy:"small",count:7}]
+      [{enemy:"air",count:8},{enemy:"ground",count:5}],
+      [{enemy:"ground",count:4},{enemy:"air",count:6},{enemy:"small",count:10}]
     ]
   },
   "自爆包囲構築1": {
@@ -98,8 +98,8 @@ const COMPOSITIONS = {
   "重装護衛構築1": {
     firstWave:13,
     phases:[
-      [{enemy:"heavy",count:2},{enemy:"medium",count:4},{enemy:"ground",count:5}],
-      [{enemy:"heavy",count:1},{enemy:"large",count:2}]
+      [{enemy:"heavy",count:2},{enemy:"medium",count:5},{enemy:"ground",count:6}],
+      [{enemy:"heavy",count:1},{enemy:"large",count:3}]
     ]
   },
   "鈍足構築1": {
@@ -133,15 +133,15 @@ const COMPOSITIONS = {
   "エリート護衛構築1": {
     firstWave:18,
     phases:[
-      [{enemy:"heavy",count:2},{enemy:"air",count:5},{enemy:"ground",count:5}],
-      [{enemy:"eliteS",count:1},{enemy:"large",count:2}]
+      [{enemy:"heavy",count:2},{enemy:"air",count:6},{enemy:"ground",count:6}],
+      [{enemy:"eliteS",count:1},{enemy:"large",count:3}]
     ]
   },
   "弾幕構築1": {
     firstWave:18,
     phases:[
-      [{enemy:"ground",count:8},{enemy:"air",count:6}],
-      [{enemy:"eliteS",count:1},{enemy:"ground",count:5},{enemy:"air",count:5}]
+      [{enemy:"ground",count:10},{enemy:"air",count:8}],
+      [{enemy:"eliteS",count:1},{enemy:"ground",count:6},{enemy:"air",count:6}]
     ]
   },
   "突破阻止構築0": {
@@ -168,7 +168,7 @@ const COMPOSITIONS = {
   "プレイヤーキラー1": {
     firstWave:20,
     phases:[
-      [{enemy:"large",count:5},{enemy:"heavy",count:2}],
+      [{enemy:"large",count:6},{enemy:"heavy",count:3}],
       [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1}]
     ]
   },
@@ -246,6 +246,8 @@ function validateWaveData() {
     for (const name of wave.compositions) {
       const c=COMPOSITIONS[name];
       if(!c){errors.push("Unknown composition: "+name);continue;}
+      const totalCount=c.phases.flat().reduce((sum,e)=>sum+e.count,0);
+      if(wave.kind==="mass" && totalCount<30) errors.push("Mass wave has fewer than 30 registered enemies: "+name+" at wave "+wave.wave);
       if(c.firstWave>wave.wave) errors.push(name+" used before firstWave at wave "+wave.wave);
       for(const phase of c.phases) for(const entry of phase) {
         const e=ENEMY_TYPES[entry.enemy];
