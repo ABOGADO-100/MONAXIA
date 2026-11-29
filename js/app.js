@@ -1,0 +1,62 @@
+(()=>{"use strict";
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;
+const W=canvas.width,H=canvas.height;
+const path=[{x:-10,y:70},{x:100,y:70},{x:100,y:205},{x:245,y:205},{x:245,y:105},{x:370,y:105},{x:370,y:190},{x:490,y:190}];
+const state={mode:null,running:false,gold:200,hp:20,wave:0,enemies:[],towers:[],shots:[],particles:[],spawnLeft:0,spawnTimer:0,waveActive:false,last:0,selected:"gun",enhance:0,hero:{power:1,armor:0,reactor:0,reflex:0}};
+const defs={gun:{cost:75,range:68,rate:.48,damage:9,color:"#1e78d7"},cannon:{cost:140,range:82,rate:1.15,damage:28,color:"#f0c84b",splash:18},laser:{cost:220,range:105,rate:.12,damage:5,color:"#39a96b"}};
+const story=[
+["DAY 01","都市防衛線。正体不明の無人兵器が、旧首都の居住区へ侵入を開始した。"],
+["DAY 02","モナクシアは通常の強化人間とは違う。複数系統の強化を同時運用できる特別仕様だ。"],
+["DAY 03","敵部隊に重装型を確認。モナクシアの戦闘ログには、まだ未使用の強化領域が残っている。"],
+["DAY 04","青白い夜明け。防衛網の奥で、都市を再起動させるための中枢システムが発見された。"],
+["DAY 05","最終防衛線。中枢を守り切れば、MONAXIA計画の真実へアクセスできる。"]
+];
+const upgrades=[
+{key:"power",name:"BLUE CORE",desc:"火力強化。タワーの攻撃力が上昇。",value:"+12% DAMAGE"},
+{key:"armor",name:"GREEN ARMOR",desc:"防御強化。基地HPを回復し、被害を軽減。",value:"+5 HP"},
+{key:"reactor",name:"YELLOW REACTOR",desc:"反応炉強化。資金獲得量が増加。",value:"+18% GOLD"},
+{key:"reflex",name:"WHITE REFLEX",desc:"反射強化。タワーの攻撃間隔を短縮。",value:"-10% RATE"}
+];
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function reset(mode){state.mode=mode;state.running=true;state.gold=200;state.hp=20;state.wave=0;state.enemies=[];state.towers=[];state.shots=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
+function showStory(i){if(i>=story.length){$("storyPanel").classList.add("hidden");return}$("storyLabel").textContent=story[i][0];$("storyText").textContent=story[i][1];$("storyPanel").classList.remove("hidden")}
+function startWave(){if(state.waveActive||!state.running||!$("upgradePanel").classList.contains("hidden"))return;if(state.mode==="story"&&state.wave>=5){endGame(true);return}state.wave++;state.waveActive=true;state.spawnLeft=state.mode==="story"?5+state.wave*2:7+Math.floor(state.wave*2.4);state.spawnTimer=0;flash("WAVE "+state.wave+" // INCOMING");updateHUD()}
+function spawnEnemy(){const armored=state.wave>=3&&Math.random()<Math.min(.12+state.wave*.02,.42),hp=(20+state.wave*7)*(armored?2.2:1);state.enemies.push({x:path[0].x,y:path[0].y,seg:0,speed:(22+state.wave*1.8)*(armored?.72:1),hp,maxHp:hp,r:armored?7:5,reward:armored?28:12,armored})}
+function advanceEnemy(e,dt){let remain=e.speed*dt;while(remain>0&&e.seg<path.length-1){const a=path[e.seg],b=path[e.seg+1],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),current=Math.hypot(e.x-a.x,e.y-a.y),need=len-current,step=Math.min(remain,need);e.x+=dx/len*step;e.y+=dy/len*step;remain-=step;if(step>=need-.001){e.seg++;if(e.seg>=path.length-1){e.x=b.x;e.y=b.y;return true}}}return false}
+function distanceToPath(x,y){let best=999;for(let i=0;i<path.length-1;i++){const a=path[i],b=path[i+1],dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy,t=clamp(((x-a.x)*dx+(y-a.y)*dy)/l2,0,1);best=Math.min(best,Math.hypot(x-(a.x+t*dx),y-(a.y+t*dy)))}return best}
+function placeTower(x,y){const d=defs[state.selected];if(!state.running)return;if(state.gold<d.cost)return flash("資金不足");if(x<15||x>W-15||y<15||y>H-15||distanceToPath(x,y)<16)return flash("道路上には設置できません");if(state.towers.some(t=>Math.hypot(t.x-x,t.y-y)<24))return flash("近すぎます");state.gold-=d.cost;state.towers.push({x,y,type:state.selected,cool:0});updateHUD()}
+function fire(t){const d=defs[t.type];let target=null,best=-1;for(const e of state.enemies){const dist=Math.hypot(e.x-t.x,e.y-t.y);if(dist<=d.range&&e.seg>best){best=e.seg;target=e}}if(!target)return;t.cool=d.rate*(1-.1*state.hero.reflex);state.shots.push({x:t.x,y:t.y,target,damage:d.damage*state.hero.power,type:t.type,speed:t.type==="laser"?220:150,splash:d.splash||0})}
+function hit(e,damage,splash){e.hp-=damage;if(splash)for(const o of state.enemies)if(o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<splash)o.hp-=damage*.35;if(e.hp<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);state.gold+=Math.round(e.reward*(1+.18*state.hero.reactor));burst(e.x,e.y,7)}}
+function burst(x,y,n){for(let i=0;i<n;i++)state.particles.push({x,y,vx:(Math.random()-.5)*35,vy:(Math.random()-.5)*35,life:.3+Math.random()*.25})}
+function showUpgrades(){const box=$("upgradeChoices");box.innerHTML="";upgrades.slice(0,3).sort(()=>Math.random()-.5).forEach(u=>{const b=document.createElement("button");b.className="upgrade-choice";b.innerHTML="<b>"+u.name+"</b><span>"+u.desc+"</span><em>"+u.value+"</em>";b.addEventListener("click",()=>applyUpgrade(u.key));box.appendChild(b)});$("upgradeSub").textContent="WAVE "+state.wave+" CLEAR // SELECT 1";$("upgradePanel").classList.remove("hidden")}
+function applyUpgrade(key){state.enhance++;state.hero[key]++;if(key==="armor")state.hp=Math.min(30,state.hp+5);if(key==="reactor")state.gold+=30;updateHUD();$("upgradePanel").classList.add("hidden");flash("ENHANCEMENT INSTALLED // "+key.toUpperCase());if(state.mode==="story"){if(state.wave>=5){endGame(true);return}showStory(state.wave)}}
+function update(dt){if(!state.running)return;
+if(state.waveActive){state.spawnTimer-=dt;if(state.spawnLeft>0&&state.spawnTimer<=0){spawnEnemy();state.spawnLeft--;state.spawnTimer=.55}if(state.spawnLeft===0&&state.enemies.length===0){state.waveActive=false;state.gold+=Math.round((25+state.wave*8)*(1+.18*state.hero.reactor));flash("WAVE CLEAR // ENHANCEMENT READY");showUpgrades()}}
+for(const e of [...state.enemies])if(advanceEnemy(e,dt)){state.enemies.splice(state.enemies.indexOf(e),1);state.hp-=Math.max(1,1-state.hero.armor*.08);flash("BASE DAMAGE");if(state.hp<=0){endGame(false);return}}
+for(const t of state.towers){t.cool-=dt;if(t.cool<=0)fire(t)}
+for(const s of [...state.shots]){if(!s.target||!state.enemies.includes(s.target)){state.shots.splice(state.shots.indexOf(s),1);continue}const dx=s.target.x-s.x,dy=s.target.y-s.y,d=Math.hypot(dx,dy),step=s.speed*dt;if(d<=step+2){hit(s.target,s.damage,s.splash);state.shots.splice(state.shots.indexOf(s),1)}else{s.x+=dx/d*step;s.y+=dy/d*step}}
+for(const p of state.particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}state.particles=state.particles.filter(p=>p.life>0);updateHUD()}
+function draw(){ctx.fillStyle="#f2f6f9";ctx.fillRect(0,0,W,H);
+for(let x=0;x<W;x+=16){ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(x,0,8,H)}
+ctx.fillStyle="#c7d9e5";for(let i=0;i<18;i++){const x=(i*73)%W,y=(i*47)%H;ctx.fillRect(x,y,18,2)}
+ctx.lineWidth=30;ctx.strokeStyle="#b8c8d2";ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);for(let i=1;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);ctx.stroke();
+ctx.lineWidth=2;ctx.strokeStyle="#6f8798";ctx.stroke();drawBase(456,190);drawHero(35,38);
+for(const t of state.towers)drawTower(t);for(const e of state.enemies)drawEnemy(e);for(const s of state.shots)drawShot(s);
+for(const p of state.particles){ctx.fillStyle="#f0c84b";ctx.fillRect(p.x|0,p.y|0,2,2)}}
+function drawHero(x,y){ctx.fillStyle="#fff";ctx.fillRect(x-5,y-8,10,12);ctx.fillStyle="#1e78d7";ctx.fillRect(x-4,y-11,8,5);ctx.fillStyle="#102033";ctx.fillRect(x-3,y-3,2,2);ctx.fillRect(x+1,y-3,2,2);ctx.fillStyle="#39a96b";ctx.fillRect(x-8,y+4,16,3);ctx.fillStyle="#f0c84b";ctx.fillRect(x+8,y-1,6,2)}
+function drawBase(x,y){ctx.fillStyle="#fff";ctx.fillRect(x-13,y-17,22,26);ctx.fillStyle="#1e78d7";ctx.fillRect(x-8,y-13,12,7);ctx.fillStyle="#39a96b";ctx.fillRect(x-11,y+9,24,3);ctx.fillStyle="#f0c84b";ctx.fillRect(x-4,y-5,4,4)}
+function drawTower(t){const c=defs[t.type].color;ctx.fillStyle="#fff";ctx.fillRect(t.x-9,t.y-9,18,18);ctx.strokeStyle="#6f8798";ctx.strokeRect(t.x-9,t.y-9,18,18);ctx.fillStyle=c;ctx.fillRect(t.x-5,t.y-5,10,10);ctx.fillStyle="#102033";ctx.fillRect(t.x-2,t.y-9,4,5)}
+function drawEnemy(e){ctx.fillStyle=e.armored?"#6f8798":"#fff";ctx.fillRect(e.x-5,e.y-5,10,10);ctx.strokeStyle=e.armored?"#102033":"#6f8798";ctx.strokeRect(e.x-5,e.y-5,10,10);ctx.fillStyle="#1e78d7";ctx.fillRect(e.x-3,e.y-2,2,2);ctx.fillRect(e.x+2,e.y-2,2,2);ctx.fillStyle="#39a96b";ctx.fillRect(e.x-5,e.y-9,10*clamp(e.hp/e.maxHp,0,1),2)}
+function drawShot(s){ctx.fillStyle=defs[s.type].color;ctx.fillRect(s.x|0,s.y|0,3,3)}
+function updateHUD(){$("gold").textContent=Math.floor(state.gold);$("hp").textContent=Math.max(0,state.hp);$("wave").textContent=state.wave;$("enhanceLevel").textContent="ENH "+state.enhance}
+function flash(text){$("message").textContent=text;$("message").classList.remove("hidden");clearTimeout(flash.timer);flash.timer=setTimeout(()=>$("message").classList.add("hidden"),1300)}
+function endGame(win){state.running=false;state.waveActive=false;$("upgradePanel").classList.add("hidden");$("gameOver").classList.remove("hidden");$("resultTitle").textContent=win?"DEFENSE COMPLETE":"SYSTEM FAILURE";$("resultText").textContent=win?(state.mode==="story"?"STORY MODE CLEAR // MONAXIA CORE UNLOCKED":"ENDLESS RECORD: WAVE "+state.wave):"防衛線が崩壊しました。"}
+function point(ev){const r=canvas.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
+canvas.addEventListener("pointerdown",ev=>{if(state.running&&!$("upgradePanel").classList.contains("hidden"))return;if(state.running){const p=point(ev);placeTower(p.x,p.y)}});
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>reset(b.dataset.mode)));
+document.querySelectorAll("[data-tower]").forEach(b=>b.addEventListener("click",()=>{state.selected=b.dataset.tower;document.querySelectorAll(".tower-btn").forEach(x=>x.classList.remove("selected"));b.classList.add("selected")}));
+$("waveBtn").addEventListener("click",startWave);$("storyNext").addEventListener("click",()=>$("storyPanel").classList.add("hidden"));
+$("retryBtn").addEventListener("click",()=>reset(state.mode));$("menuBtn").addEventListener("click",()=>{state.running=false;$("gameOver").classList.add("hidden");$("controls").classList.add("hidden");$("menu").classList.remove("hidden")});
+document.querySelector('[data-tower="gun"]').classList.add("selected");
+function loop(ts){const dt=Math.min((ts-state.last)/1000,.05)||0;state.last=ts;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+})();
