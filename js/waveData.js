@@ -261,5 +261,5 @@ function validateWaveData() {
   return errors;
 }
 
-window.MONAXIA_WAVES={ENEMY_TYPES,COMPOSITIONS,WAVE_DATA,validateWaveData};
+const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,COMPOSITIONS,WAVE_DATA,validateWaveData};
 })();
