@@ -179,6 +179,27 @@ function enemySpecialInterval(e){
 function enemySpecialData(e){
   return window.MONAXIA_WAVES?.ENEMY_SPECIALS?.[e.type]||null;
 }
+function enemyBasicAttack(e){
+  const data=window.MONAXIA_WAVES?.ENEMY_TYPES?.[e.type]?.basicAttack;
+  if(!data)return;
+  if(data.type==="projectile"){
+    const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
+    state.enemyProjectiles.push({
+      x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),
+      speed:data.speed??enemyProjectileSpeed(e),
+      damage:e.attack*(data.damage??1),
+      type:e.type,kind:data.kind||"ranged"
+    });
+  }else if(data.type==="melee"){
+    if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<=data.range+(e.r||5)){
+      damagePlayer(e.attack*(data.damage??1),"melee");
+    }
+  }else if(data.type==="self"){
+    if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<=data.range+(e.r||5)){
+      triggerSelfDestruct(e);
+    }
+  }
+}
 function fireEnemy(e,damage=e.attack,speed=enemyProjectileSpeed(e),kind="ranged"){
   const angle=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
   state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(angle),dy:Math.sin(angle),speed,damage,type:e.type,kind});
@@ -373,7 +394,7 @@ function updateEnemyAttacks(dt){
       e.attackCooldown-=dt;
       if(e.attackCooldown<=0&&dist<=e.range+30){
         if(e.type==="eliteS"||e.type==="eliteM")eliteAttack(e);
-        else if(e.type==="heavy"&&e.hp<e.maxHp*.5){}else fireEnemy(e);
+        else if(e.type==="heavy"&&e.hp<e.maxHp*.5){}else enemyBasicAttack(e);
         e.attackCooldown=randBetween(enemyAttackInterval(e)*.85,enemyAttackInterval(e)*1.15);
       }
     }
