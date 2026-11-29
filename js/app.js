@@ -13,7 +13,7 @@ let selectedBuild="standard";
 const START_STATS=STARTING_BUILDS.standard.stats;
 const STAT_LABELS={hp:"HP",attack:"攻撃力",rate:"連射力",bulletSpeed:"弾速",reload:"装填速度",accuracy:"集弾力"};
 const STAT_KEYS=["hp","attack","rate","bulletSpeed","reload","accuracy"];
-const state={mode:null,running:false,sp:200,kills:0,hp:100,maxHp:100,wave:0,enemies:[],towers:[],shots:[],particles:[],spawnLeft:0,spawnTimer:0,waveActive:false,last:0,selected:"gun",enhance:0,weapon:"assault",weaponPurchasedThisWave:false,subweaponPurchasedWave:0,subweapon:null,heroWeaponCooldown:0,heroWeaponAmmo:0,heroWeaponReload:0,aim:{x:1,y:0},hero:{power:1,armor:0,reactor:0,reflex:0},abilities:{shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0},defense:{barrier:0,revivalLevel:0,revivalUsed:false},special:{nextWaveDouble:false,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}},playerStats:{...START_STATS},runStartStats:{...START_STATS},waveConfig:null,phaseIndex:0,phaseQueue:[],phaseElapsed:0,maxSimultaneous:5};
+const state={mode:null,running:false,sp:200,kills:0,hp:100,maxHp:100,wave:0,enemies:[],towers:[],shots:[],particles:[],spawnLeft:0,spawnTimer:0,waveActive:false,last:0,selected:"gun",enhance:0,weapon:"assault",weaponPurchasedThisWave:false,subweaponPurchasedWave:0,subweapon:null,heroWeaponCooldown:0,heroWeaponAmmo:0,heroWeaponReload:0,aim:{x:1,y:0},firing:false,hero:{power:1,armor:0,reactor:0,reflex:0},abilities:{shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0},defense:{barrier:0,revivalLevel:0,revivalUsed:false},special:{nextWaveDouble:false,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}},playerStats:{...START_STATS},runStartStats:{...START_STATS},waveConfig:null,phaseIndex:0,phaseQueue:[],phaseElapsed:0,maxSimultaneous:5};
 const defs={gun:{cost:75,range:68,rate:.48,damage:9,color:"#1e78d7"},cannon:{cost:140,range:82,rate:1.15,damage:28,color:"#f0c84b",splash:18},laser:{cost:220,range:105,rate:.12,damage:5,color:"#39a96b"}};
 const WEAPONS={
   assault:{name:"アサルトライフル",short:"ASSAULT RIFLE",cost:800,rate:.18,damage:18,mag:30,range:150,bulletSpeed:250,spread:.06,reload:1.7,color:"#1e78d7"},
@@ -91,11 +91,24 @@ function nearestEnemy(range){
   for(const e of state.enemies){const d=Math.hypot(e.x-35,e.y-38);if(d<=range&&d<best){best=d;target=e}}
   return target;
 }
+function aimEnemy(range){
+  let target=null,best=Infinity;
+  const ax=state.aim.x,ay=state.aim.y;
+  for(const e of state.enemies){
+    const ex=e.x-35,ey=e.y-38,d=Math.hypot(ex,ey);
+    if(d>range||d<1)continue;
+    const forward=(ex*ax+ey*ay)/d;
+    const perpendicular=Math.abs(ex*ay-ey*ax);
+    if(forward<0.25||perpendicular>Math.max(5,d*.09))continue;
+    if(d<best){best=d;target=e}
+  }
+  return target;
+}
 function fireHeroWeapon(){
   const w=activeWeapon();
   if(state.heroWeaponReload>0||state.heroWeaponCooldown>0)return;
   if(state.heroWeaponAmmo<=0){state.heroWeaponReload=weaponReloadSeconds(w);return}
-  const target=nearestEnemy(w.range);if(!target)return;
+  const target=aimEnemy(w.range);if(!target)return;
   state.heroWeaponAmmo--;
   state.heroWeaponCooldown=w.rate*(50/effectiveStat(state.playerStats.rate));
   const attackScale=effectiveStat(state.playerStats.attack)/20;
@@ -144,7 +157,7 @@ function useSubweapon(){
 function updateHeroWeapon(dt){
   if(state.heroWeaponCooldown>0)state.heroWeaponCooldown-=dt;
   if(state.heroWeaponReload>0){state.heroWeaponReload-=dt;if(state.heroWeaponReload<=0)state.heroWeaponAmmo=heroMagazineCapacity();return}
-  fireHeroWeapon();
+  if(state.firing)fireHeroWeapon();
 }
 function fire(t){const d=defs[t.type];if(t.reloading>0)return;if(t.ammo<=0){t.reloading=reloadSeconds();return;}
 let target=null,best=-1;for(const e of state.enemies){const dist=Math.hypot(e.x-t.x,e.y-t.y);if(dist<=d.range&&e.seg>best){best=e.seg;target=e}}if(!target)return;const rateScale=50/effectiveStat(state.playerStats.rate);t.cool=d.rate*rateScale*(1-.1*state.hero.reflex);t.ammo--;if(t.ammo<=0)t.reloading=reloadSeconds();const attackScale=effectiveStat(state.playerStats.attack)/20;const bulletSpeedScale=effectiveStat(state.playerStats.bulletSpeed)/50;const accuracy=effectiveStat(state.playerStats.accuracy);const spread=(1-clamp(accuracy/100,0,1))*0.22;const angle=Math.atan2(target.y-t.y,target.x-t.x)+(Math.random()-.5)*spread;let damage=d.damage*attackScale*state.hero.power;const crit=Math.random()<state.abilities.critRate/100;if(crit)damage*=1+state.abilities.critDamage/100;state.shots.push({x:t.x,y:t.y,target,damage,type:t.type,speed:(t.type==="laser"?220:150)*bulletSpeedScale,splash:d.splash||0,dx:Math.cos(angle),dy:Math.sin(angle),penetration:state.abilities.penetration,hitTargets:[]})}
@@ -214,11 +227,13 @@ canvas.addEventListener("pointermove",ev=>{
 });
 canvas.addEventListener("pointerdown",ev=>{
   if(state.running&&!$("upgradePanel").classList.contains("hidden"))return;
-  if(state.running){
-    const p=point(ev),dx=p.x-35,dy=p.y-38,len=Math.hypot(dx,dy)||1;state.aim={x:dx/len,y:dy/len};
-    useSubweapon();
-  }
+  if(!state.running)return;
+  const p=point(ev),dx=p.x-35,dy=p.y-38,len=Math.hypot(dx,dy)||1;
+  state.aim={x:dx/len,y:dy/len};state.firing=true;
 });
+canvas.addEventListener("pointerup",()=>state.firing=false);
+canvas.addEventListener("pointercancel",()=>state.firing=false);
+canvas.addEventListener("pointerleave",()=>state.firing=false);
 document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>reset(b.dataset.mode)));
 document.querySelectorAll("[data-template]").forEach(b=>b.addEventListener("click",()=>{selectedBuild=b.dataset.template;document.querySelectorAll("[data-template]").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");}));
 function renderStats(){const rows=$("statRows");if(!rows)return;rows.innerHTML="";for(const key of STAT_KEYS){const row=document.createElement("div");row.className="stat-row";row.innerHTML="<span>"+STAT_LABELS[key]+"</span><b>"+formatStat(key)+"</b><span class=\"growth\">×"+statRatio(key).toFixed(2)+"</span>";rows.appendChild(row)}}
