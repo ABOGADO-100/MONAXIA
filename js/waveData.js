@@ -2,18 +2,18 @@
 "use strict";
 
 const ENEMY_TYPES = {
-  small:  {jp:"自爆型・小",firstWave:1,hp:1,attack:20,defense:0,growth:{hp:1,attack:1,defense:1},speed:200,attackSpeed:1,attackInterval:1,fireInterval:1,bulletSpeed:0,range:12,reward:1,spawnWeight:"danger",interval:[0.18,0.55],stunResistance:0,damageType:"self",basicAttack:{type:"self",range:12,damage:1},selfDestruct:{warning:.25,radius:12,damage:1}},
-  ground: {jp:"射撃型・地上",firstWave:1,hp:15,attack:30,defense:5,growth:{hp:1,attack:1,defense:1},speed:30,attackSpeed:0,attackInterval:50,fireInterval:50,bulletSpeed:30,range:150,reward:10,spawnWeight:"normal",interval:[0.45,0.90],stunResistance:1,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:120,kind:"ranged"}},
-  fast:   {jp:"近接型・高速突撃",firstWave:3,hp:12,attack:25,defense:5,growth:{hp:1,attack:1,defense:1},speed:120,attackSpeed:5,attackInterval:5,fireInterval:5,bulletSpeed:0,range:36,reward:50,spawnWeight:"danger",interval:[0.35,0.70],stunResistance:12,damageType:"melee",basicAttack:{type:"melee",damage:1,range:36}},
-  medium: {jp:"自爆型・中",firstWave:4,hp:10,attack:50,defense:5,growth:{hp:1,attack:1,defense:1},speed:100,attackSpeed:1,attackInterval:1,fireInterval:1,bulletSpeed:0,range:22,reward:50,spawnWeight:"danger",interval:[0.55,1.00],stunResistance:1,damageType:"self",basicAttack:{type:"self",range:22,damage:1},selfDestruct:{warning:.45,radius:22,damage:1}},
-  air:    {jp:"射撃型・空中",firstWave:5,hp:10,attack:30,defense:3,growth:{hp:1,attack:1,defense:1},speed:50,attackSpeed:0,attackInterval:70,fireInterval:70,bulletSpeed:30,range:150,reward:10,spawnWeight:"normal",interval:[0.45,0.90],stunResistance:3,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:120,kind:"ranged"}},
-  slow:   {jp:"近接型・低速高火力",firstWave:10,hp:50,attack:60,defense:5,growth:{hp:1,attack:1,defense:1},speed:40,attackSpeed:1,attackInterval:1,fireInterval:1,bulletSpeed:0,range:36,reward:100,spawnWeight:"danger",interval:[0.80,1.35],stunResistance:15,damageType:"melee",basicAttack:{type:"melee",damage:1,range:36}},
-  large:  {jp:"自爆型・大",firstWave:11,hp:100,attack:200,defense:10,growth:{hp:1,attack:1,defense:1},speed:10,attackSpeed:1,attackInterval:1,fireInterval:1,bulletSpeed:0,range:32,reward:300,spawnWeight:"danger",interval:[0.90,1.50],stunResistance:10,damageType:"self",basicAttack:{type:"self",range:32,damage:1},selfDestruct:{warning:.7,radius:32,damage:1}},
-  heavy:  {jp:"重装型",firstWave:13,hp:200,attack:40,defense:20,growth:{hp:1,attack:1,defense:1},speed:20,attackSpeed:5,attackInterval:5,fireInterval:5,bulletSpeed:0,range:150,reward:500,spawnWeight:"danger",interval:[1.10,1.80],stunResistance:40,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:170,kind:"heavyBasic"}},
-  eliteS: {jp:"エリート・射撃",firstWave:18,hp:150,attack:100,defense:15,growth:{hp:1,attack:1,defense:1},growth:{hp:1,attack:1,defense:1},speed:50,attackSpeed:10,attackInterval:10,fireInterval:10,bulletSpeed:50,range:220,reward:1000,spawnWeight:"danger",interval:[1.40,2.20],stunResistance:20,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:200,kind:"eliteBasic"}},
+  small:  {jp:"自爆型・小",firstWave:1,hp:1,attack:20,defense:0,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1},attack:{base:1,perWave:1},defense:{base:0,perWave:.2}},speed:200,attackSpeed:1,attackInterval:1,fireInterval:1,bulletSpeed:0,range:12,reward:1,spawnWeight:"danger",interval:[0.18,0.55],stunResistance:0,damageType:"self",basicAttack:{type:"self",range:12,damage:1},selfDestruct:{warning:.25,radius:12,damage:1}},
+  ground: {jp:"射撃型・地上",firstWave:1,hp:15,attack:30,defense:5,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1},attack:{base:1,perWave:1},defense:{base:0,perWave:.2}},speed:30,attackSpeed:0,attackInterval:50,fireInterval:50,bulletSpeed:30,range:150,reward:10,spawnWeight:"normal",interval:[0.45,0.90],stunResistance:1,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:120,kind:"ranged"}},
+  fast:   {jp:"近接型・高速突撃",firstWave:3,hp:12,attack:25,defense:5,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1},attack:{base:1,perWave:1},defense:{base:0,perWave:.2}},speed:120,attackSpeed:5,attackInterval:5,fireInterval:5,bulletSpeed:0,range:36,reward:50,spawnWeight:"danger",interval:[0.35,0.70],stunResistance:12,damageType:"melee",basicAttack:{type:"melee",damage:1,range:36}},
+  medium: {jp:"自爆型・中",firstWave:4,hp:10,attack:50,defense:5,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1},attack:{base:1,perWave:1},defense:{base:0,perWave:.2}},speed:100,attackSpeed:1,attackInterval:1,fireInterval:1,bulletSpeed:0,range:22,reward:50,spawnWeight:"danger",interval:[0.55,1.00],stunResistance:1,damageType:"self",basicAttack:{type:"self",range:22,damage:1},selfDestruct:{warning:.45,radius:22,damage:1}},
+  air:    {jp:"射撃型・空中",firstWave:5,hp:10,attack:30,defense:3,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1},attack:{base:1,perWave:1},defense:{base:0,perWave:.2}},speed:50,attackSpeed:0,attackInterval:70,fireInterval:70,bulletSpeed:30,range:150,reward:10,spawnWeight:"normal",interval:[0.45,0.90],stunResistance:3,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:120,kind:"ranged"}},
+  slow:   {jp:"近接型・低速高火力",firstWave:10,hp:50,attack:60,defense:5,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1},attack:{base:1,perWave:1},defense:{base:0,perWave:.2}},speed:40,attackSpeed:1,attackInterval:1,fireInterval:1,bulletSpeed:0,range:36,reward:100,spawnWeight:"danger",interval:[0.80,1.35],stunResistance:15,damageType:"melee",basicAttack:{type:"melee",damage:1,range:36}},
+  large:  {jp:"自爆型・大",firstWave:11,hp:100,attack:200,defense:10,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1},attack:{base:1,perWave:1},defense:{base:0,perWave:.2}},speed:10,attackSpeed:1,attackInterval:1,fireInterval:1,bulletSpeed:0,range:32,reward:300,spawnWeight:"danger",interval:[0.90,1.50],stunResistance:10,damageType:"self",basicAttack:{type:"self",range:32,damage:1},selfDestruct:{warning:.7,radius:32,damage:1}},
+  heavy:  {jp:"重装型",firstWave:13,hp:200,attack:40,defense:20,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1},attack:{base:1,perWave:1},defense:{base:0,perWave:.2}},speed:20,attackSpeed:5,attackInterval:5,fireInterval:5,bulletSpeed:0,range:150,reward:500,spawnWeight:"danger",interval:[1.10,1.80],stunResistance:40,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:170,kind:"heavyBasic"}},
+  eliteS: {jp:"エリート・射撃",firstWave:18,hp:150,attack:100,defense:15,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1},attack:{base:1,perWave:1},defense:{base:0,perWave:.2}},speed:50,attackSpeed:10,attackInterval:10,fireInterval:10,bulletSpeed:50,range:220,reward:1000,spawnWeight:"danger",interval:[1.40,2.20],stunResistance:20,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:200,kind:"eliteBasic"}},
   eliteM: {jp:"エリート・近接",firstWave:20,hp:150,attack:100,defense:15,speed:100,attackSpeed:30,attackInterval:30,fireInterval:30,bulletSpeed:0,range:48,reward:1000,spawnWeight:"danger",interval:[1.20,2.00],stunResistance:10,damageType:"melee",basicAttack:{type:"melee",damage:1,range:48}},
-  bossH:  {jp:"ボス・重装型",firstWave:25,hp:1000,attack:150,defense:40,growth:{hp:1,attack:1,defense:1},speed:70,attackSpeed:15,attackInterval:15,fireInterval:15,bulletSpeed:0,range:180,reward:5000,spawnWeight:"boss",interval:[2.00,3.00],stunResistance:200,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:150,kind:"bossBasic"}},
-  bossS:  {jp:"ボス・射撃型",firstWave:25,hp:1500,attack:200,defense:20,growth:{hp:1,attack:1,defense:1},growth:{hp:1,attack:1,defense:1},speed:150,attackSpeed:20,attackInterval:20,fireInterval:20,bulletSpeed:0,range:260,reward:5000,spawnWeight:"boss",interval:[2.00,3.00],stunResistance:150,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:160,kind:"bossBasic"}},
+  bossH:  {jp:"ボス・重装型",firstWave:25,hp:1000,attack:150,defense:40,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1},attack:{base:1,perWave:1},defense:{base:0,perWave:.2}},speed:70,attackSpeed:15,attackInterval:15,fireInterval:15,bulletSpeed:0,range:180,reward:5000,spawnWeight:"boss",interval:[2.00,3.00],stunResistance:200,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:150,kind:"bossBasic"}},
+  bossS:  {jp:"ボス・射撃型",firstWave:25,hp:1500,attack:200,defense:20,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1},attack:{base:1,perWave:1},defense:{base:0,perWave:.2}},speed:150,attackSpeed:20,attackInterval:20,fireInterval:20,bulletSpeed:0,range:260,reward:5000,spawnWeight:"boss",interval:[2.00,3.00],stunResistance:150,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:160,kind:"bossBasic"}},
   bossM:  {jp:"ボス・近接型",firstWave:25,hp:1500,attack:200,defense:20,speed:150,attackSpeed:20,attackInterval:20,fireInterval:20,bulletSpeed:0,range:180,reward:5000,spawnWeight:"boss",interval:[2.00,3.00],stunResistance:150,damageType:"melee",basicAttack:{type:"melee",damage:1,range:48}}
 };
 
@@ -286,6 +286,8 @@ const WAVE_DATA = [
   {wave:25,kind:"boss",compositions:["重装ボス構築1","射撃ボス構築1","近接ボス構築1"],bossRandom:true}
 ];
 
+function growthCurveValue(curve,wave){const base=curve?.base??0;const perWave=curve?.perWave??0;return base+Math.max(0,wave-1)*perWave;}
+
 function validateWaveData() {
   const errors=[];
   const lastUse={};
@@ -302,7 +304,7 @@ function validateWaveData() {
       for(const phase of c.phases) for(const entry of phase) {
         const e=ENEMY_TYPES[entry.enemy];
         if(!e) errors.push("Unknown enemy: "+entry.enemy);
-        else if(e.firstWave>wave.wave) errors.push(entry.enemy+" used before firstWave at wave "+wave.wave);
+        else if(e.firstWave>wave.wave) errors.push(entry.enemy+" used before firstWave at wave "+wave.wave);\n        if(e.growthCurve&&!e.growthCurve.hp||e.growthCurve&&!e.growthCurve.attack||e.growthCurve&&!e.growthCurve.defense) errors.push("Incomplete growthCurve: "+entry.enemy);
       }
       if(lastUse[name]!==undefined && wave.wave-lastUse[name]<3 && !(lastUse[name]<=2 && wave.wave<=2)) {
         errors.push("Cooldown violation: "+name+" at wave "+wave.wave);
@@ -314,5 +316,5 @@ function validateWaveData() {
   return errors;
 }
 
-const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,validateWaveData};
+const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,growthCurveValue,validateWaveData};
 })();
