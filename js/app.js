@@ -161,6 +161,10 @@ function burst(x,y,n){for(let i=0;i<n;i++)state.particles.push({x,y,vx:(Math.ran
 function reloadSeconds(){const r=effectiveStat(state.playerStats.reload);return clamp(1.8*(50/r),.25,4);}
 function damagePlayer(raw,type){let damage=raw;const reduction=(type==="melee"?state.abilities.meleeReduction:state.abilities.shootReduction);damage*=1-reduction/100;if(state.defense.barrier>0&&type!=="slow"&&type!=="bossCharge"){state.defense.barrier--;flash("BARRIER // BLOCKED");return;}state.hp-=damage;flash("BASE DAMAGE -"+Math.ceil(damage));if(state.hp<=0){if(!state.defense.revivalUsed&&state.defense.revivalLevel>0){state.defense.revivalUsed=true;state.hp=state.maxHp*state.defense.revivalLevel/100;flash("REVIVAL // "+state.defense.revivalLevel+"% HP");}else endGame(false)}}
 function fireEnemy(e,damage=e.attack,speed=110,kind="ranged"){const angle=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(angle),dy:Math.sin(angle),speed,damage,type:e.type,kind});}
+function spawnInterceptableMissile(e,damage,speed,spread=.25){
+  const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(Math.random()-.5)*spread;
+  state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed,damage,type:e.type,kind:"interceptable",hp:1,interceptable:true,missileLife:5});
+}
 function eliteAttack(e){
   if(e.type==="eliteS"){
     const pattern=e.attackPattern=(e.attackPattern||0)%3;
@@ -174,8 +178,7 @@ function eliteAttack(e){
       flash("ELITE SHOOTER // BEAM WARNING");
     }else{
       for(let i=0;i<4;i++){
-        const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(i-1.5)*.12;
-        state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:145,damage:e.attack*.35,type:e.type,kind:"interceptable",hp:1,interceptable:true});
+        for(let i=0;i<4;i++)spawnInterceptableMissile(e,e.attack*.35,145,.24);
       }
       flash("ELITE SHOOTER // MISSILES");
     }
@@ -208,10 +211,10 @@ function bossSpecial(e){
       for(let i=0;i<12;i++){const aa=a+(i-5.5)*.045;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:260,damage:e.attack*.22,type:e.type,kind:"gatling"});}
       flash("HEAVY BOSS // GATLING");
     }else if(pattern===2){
-      for(let i=0;i<10;i++){const aa=a+(Math.random()-.5)*.32;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:150,damage:e.attack*.45,type:e.type,kind:"interceptable",hp:1,interceptable:true});}
+      for(let i=0;i<10;i++)spawnInterceptableMissile(e,e.attack*.45,150,.32);
       flash("HEAVY BOSS // 10 MISSILES");
     }else{
-      for(let i=0;i<3;i++){const aa=a+(i-1)*.16;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:120,damage:e.attack*.8,type:e.type,kind:"interceptable",hp:1,interceptable:true});}
+      for(let i=0;i<3;i++)spawnInterceptableMissile(e,e.attack*.8,120,.16);
       flash("HEAVY BOSS // ROCKET LAUNCHER");
     }
   }else if(e.type==="bossS"){
@@ -223,7 +226,7 @@ function bossSpecial(e){
       e.bossBeamWarning=.4;e.bossBeamAngle=a;
       flash("SHOOTING BOSS // BEAM WARNING");
     }else{
-      for(let i=0;i<30;i++){const aa=a+(Math.random()-.5)*.55;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:145,damage:e.attack*.3,type:e.type,kind:"interceptable",hp:1,interceptable:true});}
+      for(let i=0;i<30;i++)spawnInterceptableMissile(e,e.attack*.3,145,.55);
       flash("SHOOTING BOSS // 30 MISSILES");
     }
   }
@@ -378,9 +381,10 @@ function updateEnemyAttacks(dt){
         e.attackCooldown=randBetween(e.type.startsWith("elite")?.8:1.2,e.type.startsWith("elite")?1.4:2.2);
       }
     }
-    if(e.type==="heavy"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){e.specialCooldown=4;for(let i=0;i<3;i++){const aa=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(Math.random()-.5)*.3;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(aa),dy:Math.sin(aa),speed:170,damage:e.attack*.7,type:e.type,kind:"interceptable",hp:1,interceptable:true});}flash("HEAVY // INTERCEPTABLE MISSILES");}
+    if(e.type==="heavy"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){e.specialCooldown=4;for(let i=0;i<3;i++)spawnInterceptableMissile(e,e.attack*.7,170,.3);flash("HEAVY // INTERCEPTABLE MISSILES");}
   }
   for(const p of [...state.enemyProjectiles]){
+    if(p.missileLife!==undefined){p.missileLife-=dt;if(p.missileLife<=0){state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);continue}}
     p.x+=p.dx*p.speed*dt;p.y+=p.dy*p.speed*dt;
     if(Math.hypot(p.x-PLAYER.x,p.y-PLAYER.y)<7){if(p.kind==="charge"&&state.defense.barrier>0){state.defense.barrier--;flash("BARRIER // CHARGE BLOCKED")}else damagePlayer(p.damage,p.kind==="charge"?"bossCharge":"ranged");state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);continue}
     if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);
@@ -433,7 +437,7 @@ for(const s of [...state.shots]){
   if(s.type==="hero"){
     let intercepted=null;
     for(const p of state.enemyProjectiles){if(p.interceptable&&Math.hypot(p.x-s.x,p.y-s.y)<7){intercepted=p;break}}
-    if(intercepted){state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(intercepted),1);burst(intercepted.x,intercepted.y,4);state.shots.splice(state.shots.indexOf(s),1);continue}
+    if(intercepted){state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(intercepted),1);burst(intercepted.x,intercepted.y,4);flash("MISSILE // INTERCEPTED");state.shots.splice(state.shots.indexOf(s),1);continue}
   }
   let impacted=null;for(const e of state.enemies){if(s.hitTargets.includes(e))continue;if(Math.hypot(e.x-s.x,e.y-s.y)<7){impacted=e;break}}if(impacted){
     if(s.type==="subRocket"){
