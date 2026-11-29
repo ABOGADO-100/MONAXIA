@@ -243,11 +243,12 @@ function validateWaveData() {
   for (const wave of WAVE_DATA) {
     const maxSim = wave.kind==="mass" ? [30,50] : [4,5];
     wave.maxSimultaneous=maxSim;
+    let waveRegisteredCount=0;
     for (const name of wave.compositions) {
       const c=COMPOSITIONS[name];
       if(!c){errors.push("Unknown composition: "+name);continue;}
       const totalCount=c.phases.flat().reduce((sum,e)=>sum+e.count,0);
-      if(wave.kind==="mass" && totalCount<30) errors.push("Mass wave has fewer than 30 registered enemies: "+name+" at wave "+wave.wave);
+      waveRegisteredCount+=totalCount;
       if(c.firstWave>wave.wave) errors.push(name+" used before firstWave at wave "+wave.wave);
       for(const phase of c.phases) for(const entry of phase) {
         const e=ENEMY_TYPES[entry.enemy];
@@ -259,6 +260,7 @@ function validateWaveData() {
       }
       lastUse[name]=wave.wave;
     }
+    if(wave.kind==="mass" && waveRegisteredCount<30) errors.push("Mass wave has fewer than 30 registered enemies: wave "+wave.wave+" ("+waveRegisteredCount+")");
   }
   return errors;
 }
