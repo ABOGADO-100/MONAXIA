@@ -348,5 +348,5 @@ function getWaveBalanceReport(wave,playerGrowth=1){
   return {wave,kind:w.kind,compositions:[...w.compositions],counts,enemies,totalHp,totalAttack,maxSimultaneous:w.maxSimultaneous??(w.kind==="mass"?[30,50]:[4,5])};
 }
 
-const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,growthCurveValue,validateWaveData};
+const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,growthCurveValue,getEnemyWaveStats,getWaveBalanceReport,validateWaveData};
 })();
