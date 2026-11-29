@@ -378,8 +378,9 @@ function clampAttackIntervalSeconds(frames){
 function getWaveBalanceReport(wave,playerGrowth=1){
   const w=WAVE_DATA.find(x=>x.wave===wave);
   if(!w)return null;
+  const selectedCompositions=w.bossRandom?[w.compositions[0]]:w.compositions;
   const counts={};
-  for(const name of w.compositions){
+  for(const name of selectedCompositions){
     const c=COMPOSITIONS[name];
     if(!c)continue;
     for(const phase of c.phases)for(const entry of phase)counts[entry.enemy]=(counts[entry.enemy]??0)+entry.count;
@@ -396,7 +397,7 @@ function getWaveBalanceReport(wave,playerGrowth=1){
     totalAttack+=row.totalAttack;
     totalAttackPressure+=row.totalAttackPressure;
   }
-  return {wave,kind:w.kind,compositions:[...w.compositions],counts,enemies,totalEnemies,totalHp,totalAttack,totalAttackPressure,maxSimultaneous:w.maxSimultaneous??(w.kind==="mass"?[30,50]:[4,5])};
+  return {wave,kind:w.kind,compositions:[...selectedCompositions],counts,enemies,totalEnemies,totalHp,totalAttack,totalAttackPressure,maxSimultaneous:w.maxSimultaneous??(w.kind==="mass"?[30,50]:[4,5]),bossRandom:!!w.bossRandom};
 }
 
 const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,growthCurveValue,getEnemyWaveStats,getWaveBalanceReport,buildWaveBalanceDiagnostics,buildWaveBalanceSummary,formatWaveBalanceReport,validateWaveData};
