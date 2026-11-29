@@ -116,6 +116,13 @@ const COMPOSITIONS = {
       [{enemy:"medium",count:3},{enemy:"fast",count:4}]
     ]
   },
+  "終盤自爆包囲構築1": {
+    firstWave:23,
+    phases:[
+      [{enemy:"medium",count:2},{enemy:"small",count:6},{enemy:"ground",count:3}],
+      [{enemy:"medium",count:2},{enemy:"fast",count:4}]
+    ]
+  },
   "高速突破構築1": {
     firstWave:5,
     phases:[
@@ -281,7 +288,7 @@ const WAVE_DATA = [
   {wave:20,kind:"normal",compositions:["エリート強襲構築1"]},
   {wave:21,kind:"mass",compositions:["弾幕構築1","射撃型構築0"]},
   {wave:22,kind:"normal",compositions:["終盤混成構築1"]},
-  {wave:23,kind:"mass",compositions:["エリート護衛構築1","鈍足構築1","自爆包囲構築1"]},
+  {wave:23,kind:"mass",compositions:["エリート護衛構築1","鈍足構築1","終盤自爆包囲構築1"]},
   {wave:24,kind:"mass",compositions:["プレイヤーキラー1","弾幕構築1"]},
   {wave:25,kind:"boss",compositions:["重装ボス構築1","射撃ボス構築1","近接ボス構築1"],bossRandom:true}
 ];
