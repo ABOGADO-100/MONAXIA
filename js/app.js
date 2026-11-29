@@ -176,18 +176,14 @@ function updateEnemyAttacks(dt){
   for(const e of state.enemies){
     const dist=Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y);
     if(e.dissipateTimer!==undefined){e.dissipateTimer-=dt;if(e.dissipateTimer<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);continue}}
+    if(e.chargeWarning){e.chargeWarning-=dt;if(e.chargeWarning<=0){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);e.chargeInvulnerable=true;e.chargeTimer=.65;e.chargeSpeed=520;e.chargeDx=Math.cos(a);e.chargeDy=Math.sin(a);flash("SHOOTING BOSS // CHARGE");}continue}
     if(e.chargeInvulnerable){e.chargeTimer-=dt;e.x+=e.chargeDx*e.chargeSpeed*dt;e.y+=e.chargeDy*e.chargeSpeed*dt;if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<10){if(state.defense.barrier>0){state.defense.barrier--;flash("BARRIER // CHARGE BLOCKED")}else damagePlayer(e.attack*2,"bossCharge");e.chargeInvulnerable=false;e.chargeSpeed=0;e.chargeTimer=0;continue}if(e.chargeTimer<=0){e.chargeInvulnerable=false;e.chargeSpeed=0}continue}
     if((e.type==="bossH"||e.type==="bossS")&&e.hp<e.maxHp*.5&&!e.phaseTriggered){e.phaseTriggered=true;e.defense*=.7;e.specialCooldown=1;flash("BOSS // SECOND PHASE");}
     if(e.type==="bossS"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){
       e.specialCooldown=5;
       bossSpecial(e);
-      const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
-      e.chargeInvulnerable=true;
-      e.chargeTimer=.65;
-      e.chargeSpeed=520;
-      e.chargeDx=Math.cos(a);
-      e.chargeDy=Math.sin(a);
-      flash("SHOOTING BOSS // INVULNERABLE CHARGE");
+      e.chargeWarning=.45;
+      flash("SHOOTING BOSS // CHARGE WARNING");
       continue
     }
     if(e.type==="bossH"&&e.specialCooldown<=0){e.specialCooldown=6;bossSpecial(e);continue}
@@ -254,7 +250,19 @@ for(const p of state.particles){
 }}
 function drawHero(x,y){ctx.strokeStyle="#39a96b";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+state.aim.x*22,y+state.aim.y*22);ctx.stroke();ctx.fillStyle="#fff";ctx.fillRect(x-5,y-8,10,12);ctx.fillStyle="#1e78d7";ctx.fillRect(x-4,y-11,8,5);ctx.fillStyle="#102033";ctx.fillRect(x-3,y-3,2,2);ctx.fillRect(x+1,y-3,2,2);ctx.fillStyle="#39a96b";ctx.fillRect(x-8,y+4,16,3);ctx.fillStyle="#f0c84b";ctx.fillRect(x+8,y-1,6,2)}
 function drawBase(x,y){ctx.fillStyle="#fff";ctx.fillRect(x-13,y-17,22,26);ctx.fillStyle="#1e78d7";ctx.fillRect(x-8,y-13,12,7);ctx.fillStyle="#39a96b";ctx.fillRect(x-11,y+9,24,3);ctx.fillStyle="#f0c84b";ctx.fillRect(x-4,y-5,4,4)}
-function drawEnemy(e){ctx.fillStyle=e.armored?"#6f8798":"#fff";ctx.fillRect(e.x-5,e.y-5,10,10);ctx.strokeStyle=e.armored?"#102033":"#6f8798";ctx.strokeRect(e.x-5,e.y-5,10,10);ctx.fillStyle="#1e78d7";ctx.fillRect(e.x-3,e.y-2,2,2);ctx.fillRect(e.x+2,e.y-2,2,2);ctx.fillStyle="#39a96b";ctx.fillRect(e.x-5,e.y-9,10*clamp(e.hp/e.maxHp,0,1),2)}
+function drawEnemy(e){
+  if(e.chargeWarning>0){
+    const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
+    ctx.save();ctx.globalAlpha=.35+.25*Math.sin(performance.now()/50);
+    ctx.strokeStyle="#d94b4b";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*520,e.y+Math.sin(a)*520);ctx.stroke();
+    ctx.fillStyle="#d94b4b";ctx.fillRect(e.x-9,e.y-9,18,18);ctx.restore();
+  }
+  if(e.dissipateTimer!==undefined){
+    ctx.save();ctx.globalAlpha=clamp(e.dissipateTimer/1.2,0,1);
+    ctx.strokeStyle="#6f8798";ctx.setLineDash([3,3]);ctx.strokeRect(e.x-7,e.y-7,14,14);ctx.restore();
+  }
+  ctx.fillStyle=e.armored?"#6f8798":"#fff";ctx.fillRect(e.x-5,e.y-5,10,10);ctx.strokeStyle=e.armored?"#102033":"#6f8798";ctx.strokeRect(e.x-5,e.y-5,10,10);ctx.fillStyle="#1e78d7";ctx.fillRect(e.x-3,e.y-2,2,2);ctx.fillRect(e.x+2,e.y-2,2,2);ctx.fillStyle="#39a96b";ctx.fillRect(e.x-5,e.y-9,10*clamp(e.hp/e.maxHp,0,1),2)
+}
 function drawShot(s){
   if(s.type==="beam")return;
   ctx.fillStyle=s.type==="hero"?activeWeapon().color:"#f0c84b";
