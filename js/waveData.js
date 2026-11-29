@@ -304,11 +304,25 @@ function buildWaveBalanceDiagnostics(playerGrowth=1){
     const attackPressureRatio=prev&&prev.totalAttackPressure>0?report.totalAttackPressure/prev.totalAttackPressure:1;
     const enemyCountRatio=prev&&prev.totalEnemies>0?report.totalEnemies/prev.totalEnemies:1;
     const warnings=[];
-    if(i>0&&hpRatio>2.5)warnings.push("TOTAL_HP_SPIKE");
-    if(i>0&&attackRatio>2.5)warnings.push("TOTAL_ATTACK_SPIKE");
-    if(i>0&&attackPressureRatio>2.5)warnings.push("ATTACK_PRESSURE_SPIKE");
-    if(i>0&&enemyCountRatio>2.5)warnings.push("ENEMY_COUNT_SPIKE");
+    if(i>0){
+      if(hpRatio>2.5)warnings.push("TOTAL_HP_SPIKE");
+      else if(hpRatio>2.0)warnings.push("TOTAL_HP_SPIKE_HARD");
+      else if(hpRatio>1.5)warnings.push("TOTAL_HP_SPIKE_SOFT");
+      if(attackRatio>2.5)warnings.push("TOTAL_ATTACK_SPIKE");
+      else if(attackRatio>2.0)warnings.push("TOTAL_ATTACK_SPIKE_HARD");
+      else if(attackRatio>1.5)warnings.push("TOTAL_ATTACK_SPIKE_SOFT");
+      if(attackPressureRatio>2.5)warnings.push("ATTACK_PRESSURE_SPIKE");
+      else if(attackPressureRatio>2.0)warnings.push("ATTACK_PRESSURE_SPIKE_HARD");
+      else if(attackPressureRatio>1.5)warnings.push("ATTACK_PRESSURE_SPIKE_SOFT");
+      if(enemyCountRatio>2.5)warnings.push("ENEMY_COUNT_SPIKE");
+      else if(enemyCountRatio>2.0)warnings.push("ENEMY_COUNT_SPIKE_HARD");
+      else if(enemyCountRatio>1.5)warnings.push("ENEMY_COUNT_SPIKE_SOFT");
+      if(hpRatio<.6)warnings.push("TOTAL_HP_DROP");
+      if(attackRatio<.6)warnings.push("TOTAL_ATTACK_DROP");
+      if(attackPressureRatio<.6)warnings.push("ATTACK_PRESSURE_DROP");
+    }
     if(report.kind==="mass"&&report.totalHp<=0)warnings.push("EMPTY_MASS_WAVE");
+    if(report.bossRandom&&report.bossVariantReports?.length)warnings.push("BOSS_VARIANT_EXPECTED");
     return {...report,hpRatio,attackRatio,attackPressureRatio,enemyCountRatio,warnings};
   });
 }
@@ -386,26 +400,45 @@ function clampAttackIntervalSeconds(frames){
 function getWaveBalanceReport(wave,playerGrowth=1){
   const w=WAVE_DATA.find(x=>x.wave===wave);
   if(!w)return null;
+
+  const buildCompositionReport=(compositionNames)=>{
+    const counts={};
+    for(const name of compositionNames){
+      const c=COMPOSITIONS[name];
+      if(!c)continue;
+      for(const phase of c.phases)for(const entry of phase)counts[entry.enemy]=(counts[entry.enemy]??0)+entry.count;
+    }
+    const enemies=[];
+    let totalHp=0,totalAttack=0,totalAttackPressure=0,totalEnemies=0;
+    for(const [type,count] of Object.entries(counts)){
+      const s=getEnemyWaveStats(type,wave,playerGrowth);
+      if(!s)continue;
+      const row={...s,count,totalHp:s.hp*count,totalAttack:s.attack*count,totalAttackPressure:s.attackPressure*count};
+      enemies.push(row);
+      totalEnemies+=count;
+      totalHp+=row.totalHp;
+      totalAttack+=row.totalAttack;
+      totalAttackPressure+=row.totalAttackPressure;
+    }
+    return {compositions:[...compositionNames],counts,enemies,totalEnemies,totalHp,totalAttack,totalAttackPressure};
+  };
+
+  const bossVariantReports=w.bossRandom?w.compositions.map(name=>buildCompositionReport([name])):[];
   const selectedCompositions=w.bossRandom?[w.compositions[0]]:w.compositions;
-  const counts={};
-  for(const name of selectedCompositions){
-    const c=COMPOSITIONS[name];
-    if(!c)continue;
-    for(const phase of c.phases)for(const entry of phase)counts[entry.enemy]=(counts[entry.enemy]??0)+entry.count;
+  const selected=buildCompositionReport(selectedCompositions);
+
+  let totals={totalEnemies:selected.totalEnemies,totalHp:selected.totalHp,totalAttack:selected.totalAttack,totalAttackPressure:selected.totalAttackPressure};
+  if(bossVariantReports.length){
+    const average=(key)=>bossVariantReports.reduce((sum,r)=>sum+r[key],0)/bossVariantReports.length;
+    totals={totalEnemies:average("totalEnemies"),totalHp:average("totalHp"),totalAttack:average("totalAttack"),totalAttackPressure:average("totalAttackPressure")};
   }
-  const enemies=[];
-  let totalHp=0,totalAttack=0,totalAttackPressure=0,totalEnemies=0;
-  for(const [type,count] of Object.entries(counts)){
-    const s=getEnemyWaveStats(type,wave,playerGrowth);
-    if(!s)continue;
-    const row={...s,count,totalHp:s.hp*count,totalAttack:s.attack*count,totalAttackPressure:s.attackPressure*count};
-    enemies.push(row);
-    totalEnemies+=count;
-    totalHp+=row.totalHp;
-    totalAttack+=row.totalAttack;
-    totalAttackPressure+=row.totalAttackPressure;
-  }
-  return {wave,kind:w.kind,compositions:[...selectedCompositions],counts,enemies,totalEnemies,totalHp,totalAttack,totalAttackPressure,maxSimultaneous:w.maxSimultaneous??(w.kind==="mass"?[30,50]:[4,5]),bossRandom:!!w.bossRandom};
+
+  return {
+    wave,kind:w.kind,compositions:[...selectedCompositions],counts:selected.counts,enemies:selected.enemies,
+    totalEnemies:totals.totalEnemies,totalHp:totals.totalHp,totalAttack:totals.totalAttack,totalAttackPressure:totals.totalAttackPressure,
+    maxSimultaneous:w.maxSimultaneous??(w.kind==="mass"?[30,50]:[4,5]),
+    bossRandom:!!w.bossRandom,bossVariantReports
+  };
 }
 
 const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,growthCurveValue,getEnemyWaveStats,getWaveBalanceReport,buildWaveBalanceDiagnostics,buildWaveBalanceSummary,formatWaveBalanceReport,validateWaveData};
