@@ -62,7 +62,7 @@ const raw=[];for(const entry of entries){const def=window.MONAXIA_WAVES.ENEMY_TY
 if(!raw.length)return[];let total=raw.reduce((sum,e)=>sum+e.delay,0);const scale=total>19.5?19.5/total:1;let at=0;return raw.map((e,i)=>{at+=e.delay*scale;return{enemy:e.enemy,at:Math.max(0.05,at)};})}
 function beginPhase(){state.phaseQueue=buildPhaseQueue(state.waveConfig,state.phaseIndex);state.phaseElapsed=0}
 function startWave(){if(state.waveActive||!state.running||!$("upgradePanel").classList.contains("hidden"))return;if(state.mode==="story"&&state.wave>=5){endGame(true);return}state.wave++;state.weaponPurchasedThisWave=false;state.waveConfig=chooseWaveConfig(state.wave);if(state.waveConfig&&state.waveConfig.bossRandom)state.waveConfig.compositions=[state.waveConfig.compositions[Math.floor(Math.random()*state.waveConfig.compositions.length)]];state.maxSimultaneous=state.waveConfig?(Array.isArray(state.waveConfig.maxSimultaneous)?Math.floor(randBetween(state.waveConfig.maxSimultaneous[0],state.waveConfig.maxSimultaneous[1]+1)):state.waveConfig.maxSimultaneous):5;state.phaseIndex=0;state.waveActive=true;state.phaseQueue=[];beginPhase();flash("WAVE "+state.wave+" // INCOMING");updateHUD()}
-function spawnEnemy(type){const d=window.MONAXIA_WAVES.ENEMY_TYPES[type]||window.MONAXIA_WAVES.ENEMY_TYPES.ground;const growth=enemyGrowthCorrection();const hp=d.hp*state.wave*growth;const defense=d.defense+(state.wave-1)*.2;state.enemies.push({x:path[0].x,y:path[0].y,seg:0,speed:d.speed,hp,maxHp:hp,r:type.startsWith("boss")?12:(type.startsWith("elite")?8:5),reward:d.reward,attack:d.attack*state.wave*growth,type,defense,armored:type==="heavy"||type.startsWith("boss"),range:((d.damageType==="shooting"||type==="air"||type==="bossH"||type==="bossS")?((type==="eliteS"||type.startsWith("boss"))?220:150):0),attackCooldown:randBetween((d.fireInterval||d.attackSpeed||1)*.6,(d.fireInterval||d.attackSpeed||1)*1.2),range:d.range||0})}
+function spawnEnemy(type){const d=window.MONAXIA_WAVES.ENEMY_TYPES[type]||window.MONAXIA_WAVES.ENEMY_TYPES.ground;const growth=enemyGrowthCorrection();const hp=d.hp*state.wave*growth;const defense=d.defense+(state.wave-1)*.2;state.enemies.push({x:path[0].x,y:path[0].y,seg:0,speed:d.speed,hp,maxHp:hp,r:type.startsWith("boss")?12:(type.startsWith("elite")?8:5),reward:d.reward,attack:d.attack*state.wave*growth,type,defense,armored:type==="heavy"||type.startsWith("boss"),range:((d.damageType==="shooting"||type==="air"||type==="eliteS"||type==="bossH"||type==="bossS")?(type.startsWith("boss")||type==="eliteS"?220:150):0),attackCooldown:randBetween((d.fireInterval||d.attackSpeed||1)*.6,(d.fireInterval||d.attackSpeed||1)*1.2),specialCooldown:randBetween(3,6),phaseTriggered:false,chargeTriggered:false})}
 function advanceEnemy(e,dt){let remain=e.speed*dt;while(remain>0&&e.seg<path.length-1){const a=path[e.seg],b=path[e.seg+1],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),current=Math.hypot(e.x-a.x,e.y-a.y),need=len-current,step=Math.min(remain,need);e.x+=dx/len*step;e.y+=dy/len*step;remain-=step;if(step>=need-.001){e.seg++;if(e.seg>=path.length-1){e.x=b.x;e.y=b.y;return true}}}return false}
 function distanceToPath(x,y){let best=999;for(let i=0;i<path.length-1;i++){const a=path[i],b=path[i+1],dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy,t=clamp(((x-a.x)*dx+(y-a.y)*dy)/l2,0,1);best=Math.min(best,Math.hypot(x-(a.x+t*dx),y-(a.y+t*dy)))}return best}
 function heroMagazineCapacity(){return activeWeapon().mag+MOD_VALUES.magazine[modLevels.magazine||0]}
@@ -91,7 +91,7 @@ function aimEnemy(range){
   let target=null,best=Infinity;
   const ax=state.aim.x,ay=state.aim.y;
   for(const e of state.enemies){
-    const ex=e.x-35,ey=e.y-38,d=Math.hypot(ex,ey);
+    const ex=e.x-PLAYER.x,ey=e.y-PLAYER.y,d=Math.hypot(ex,ey);
     if(d>range||d<1)continue;
     const forward=(ex*ax+ey*ay)/d;
     const perpendicular=Math.abs(ex*ay-ey*ax);
@@ -160,8 +160,33 @@ if(splash)for(const o of state.enemies)if(o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<spl
 function burst(x,y,n){for(let i=0;i<n;i++)state.particles.push({x,y,vx:(Math.random()-.5)*35,vy:(Math.random()-.5)*35,life:.3+Math.random()*.25})}
 function reloadSeconds(){const r=effectiveStat(state.playerStats.reload);return clamp(1.8*(50/r),.25,4);}
 function damagePlayer(raw,type){let damage=raw;const reduction=(type==="melee"?state.abilities.meleeReduction:state.abilities.shootReduction);damage*=1-reduction/100;if(state.defense.barrier>0&&type!=="slow"&&type!=="bossCharge"){state.defense.barrier--;flash("BARRIER // BLOCKED");return;}state.hp-=damage;flash("BASE DAMAGE -"+Math.ceil(damage));if(state.hp<=0){if(!state.defense.revivalUsed&&state.defense.revivalLevel>0){state.defense.revivalUsed=true;state.hp=state.maxHp*state.defense.revivalLevel/100;flash("REVIVAL // "+state.defense.revivalLevel+"% HP");}else endGame(false)}}
-function fireEnemy(e){if(e.range<=0)return;const angle=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(angle),dy:Math.sin(angle),speed:Math.max(80,e.type.startsWith("elite")?e.range>150?180:140:110),damage:e.attack,type:e.type});}
-function updateEnemyAttacks(dt){for(const e of state.enemies){if(e.range<=0)continue;e.attackCooldown-=dt;if(e.attackCooldown<=0){const dist=Math.hypot(e.x-35,e.y-38);if(dist<=e.range+30)fireEnemy(e);e.attackCooldown=randBetween((e.type.startsWith("elite")?0.8:1.2),(e.type.startsWith("elite")?1.4:2.2));}}for(const p of [...state.enemyProjectiles]){p.x+=p.dx*p.speed*dt;p.y+=p.dy*p.speed*dt;if(Math.hypot(p.x-PLAYER.x,p.y-PLAYER.y)<7){damagePlayer(p.damage,"ranged");state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);continue}if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);}}
+function fireEnemy(e,damage=e.attack,speed=110,kind="ranged"){const angle=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(angle),dy:Math.sin(angle),speed,damage,type:e.type,kind});}
+function bossSpecial(e){
+  if(e.type==="bossH"){
+    for(let i=0;i<3;i++){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(i-1)*.12;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:190,damage:e.attack*.65,type:e.type,kind:"tripleLaser"});}
+    for(let i=0;i<10;i++){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(Math.random()-.5)*.32;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:150,damage:e.attack*.45,type:e.type,kind:"missile"});}
+    flash("HEAVY BOSS // WEAPON SALVO");
+  }else if(e.type==="bossS"){
+    for(let i=0;i<5;i++){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(i-2)*.16;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:210,damage:e.attack*.55,type:e.type,kind:"beam"});}
+    for(let i=0;i<30;i++){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(Math.random()-.5)*.55;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:145,damage:e.attack*.3,type:e.type,kind:"missile"});}
+    flash("SHOOTING BOSS // BARRAGE");
+  }
+}
+function updateEnemyAttacks(dt){
+  for(const e of state.enemies){
+    const dist=Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y);
+    if((e.type==="bossH"||e.type==="bossS")&&e.hp<e.maxHp*.5&&!e.phaseTriggered){e.phaseTriggered=true;e.defense*=.7;e.specialCooldown=1;flash("BOSS // SECOND PHASE");}
+    if(e.type==="bossS"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){e.specialCooldown=5;bossSpecial(e);continue}
+    if(e.type==="bossH"&&e.specialCooldown<=0){e.specialCooldown=6;bossSpecial(e);continue}
+    if(e.range>0){e.attackCooldown-=dt;if(e.attackCooldown<=0&&dist<=e.range+30){fireEnemy(e);e.attackCooldown=randBetween(e.type.startsWith("elite")?.8:1.2,e.type.startsWith("elite")?1.4:2.2);}}
+    if((e.type==="heavy"||e.type==="bossH")&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){e.specialCooldown=4;for(let i=0;i<3;i++){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x)+(Math.random()-.5)*.3;state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:170,damage:e.attack*.7,type:e.type,kind:"interceptable"});}}
+  }
+  for(const p of [...state.enemyProjectiles]){
+    p.x+=p.dx*p.speed*dt;p.y+=p.dy*p.speed*dt;
+    if(Math.hypot(p.x-PLAYER.x,p.y-PLAYER.y)<7){damagePlayer(p.damage,p.kind==="charge"?"bossCharge":"ranged");state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);continue}
+    if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);
+  }
+}
 function weaponReloadSeconds(w){const r=effectiveStat(state.playerStats.reload);return clamp(w.reload*(50/r),.3,5);}
 function applyAbility(key,level){const value=ABILITY_VALUES[key]?.[level]??0;if(key in state.abilities)state.abilities[key]=Math.max(state.abilities[key],value);else if(key==="barrier")state.defense.barrier=Math.min(3,state.defense.barrier+level);else if(key==="revival")state.defense.revivalLevel=Math.max(state.defense.revivalLevel,value);else if(key==="nextWaveDouble")state.special.nextWaveDoubleTarget=state.wave+1;else if(key==="extraCandidates")state.special.extraCandidates=true;else if(key==="reroll")state.special.rerollUsed=0;else if(key==="appearanceUp")state.special.appearanceAdjustments.STATUS+=5;else if(key==="appearanceDown")state.special.appearanceAdjustments.ABILITY-=5;}
 function currentLevelFor(key){return modLevels[key]||0;}
@@ -198,7 +223,7 @@ for(let x=0;x<W;x+=16){ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(x,0,8
 ctx.fillStyle="#c7d9e5";for(let i=0;i<18;i++){const x=(i*73)%W,y=(i*47)%H;ctx.fillRect(x,y,18,2)}
 ctx.lineWidth=30;ctx.strokeStyle="#b8c8d2";ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);for(let i=1;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);ctx.stroke();
 ctx.lineWidth=2;ctx.strokeStyle="#6f8798";ctx.stroke();drawBase(24,PLAYER.y);drawHero(PLAYER.x,PLAYER.y);
-for(const e of state.enemies)drawEnemy(e);for(const s of state.shots)drawShot(s);for(const p of state.enemyProjectiles){ctx.fillStyle="#d94b4b";ctx.fillRect(p.x|0,p.y|0,3,3)}
+for(const e of state.enemies)drawEnemy(e);for(const s of state.shots)drawShot(s);for(const p of state.enemyProjectiles){ctx.fillStyle=p.kind==="missile"||p.kind==="interceptable"?"#f0c84b":p.kind==="beam"||p.kind==="tripleLaser"?"#39a96b":"#d94b4b";ctx.fillRect(p.x|0,p.y|0,p.kind==="beam"?6:3,p.kind==="beam"?2:3)}
 for(const p of state.particles){
   if(p.beam){
     ctx.save();ctx.strokeStyle="#39a96b";ctx.lineWidth=4;ctx.globalAlpha=Math.max(0,p.life/.35);
