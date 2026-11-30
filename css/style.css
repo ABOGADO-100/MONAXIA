@@ -15,3 +15,4 @@
 .stat-panel{position:absolute;right:10px;top:55px;width:min(92vw,340px);padding:10px;background:#fffffff5;border:2px solid var(--blue);box-shadow:0 5px 20px #26445a33;z-index:20}.stat-head{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--blue);margin-bottom:7px}.stat-head button{padding:3px 7px;font-size:8px;margin:0}.stat-row{display:grid;grid-template-columns:1fr 70px 70px;gap:5px;padding:4px 2px;border-top:1px solid #d9e3eb;font-size:9px}.stat-row b{text-align:right}.stat-row .growth{color:var(--green)}
 
 .subweapon-use-btn{width:88px;background:#dff4e8;border-color:#39a96b;font-size:9px;line-height:1.05;padding:3px}.fire-btn{width:72px;background:#dbeaff;border-color:#1e78d7;font-size:10px}.fire-btn:active,.subweapon-use-btn:active{background:#b9ddff}
+.dodge-btn{width:82px;background:#eef1ff;border-color:#5869c7;font-size:9px;line-height:1.05;padding:3px}.dodge-btn:active{background:#d7ddff}
