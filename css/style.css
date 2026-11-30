@@ -19,3 +19,120 @@
 .barrier-btn{width:72px;background:#dff4e8;border-color:#39a96b;font-size:9px;padding:3px}.barrier-btn:active{background:#bdebd1}
 
 .move-btn{width:54px;background:#f4f6f8;border-color:#6f8798;font-size:10px;line-height:1;padding:3px}.move-btn:active{background:#dce5ea}.move-left-btn{border-color:#5869c7}.move-right-btn{border-color:#39a96b}\n.dodge-btn{width:82px;background:#eef1ff;border-color:#5869c7;font-size:9px;line-height:1.05;padding:3px}.dodge-btn:active{background:#d7ddff}\n
+
+/* MONAXIA 0.4: combat is full-canvas with unobtrusive thumb controls. */
+.screen-wrap{isolation:isolate;min-height:0}
+.controls{position:absolute;inset:0;height:auto;display:block;z-index:8;pointer-events:none;flex:none}
+.controls>*{pointer-events:auto}
+.touch-left,.touch-right{position:absolute;inset:0;pointer-events:none}
+.touch-left>* ,.touch-right>*{position:absolute;pointer-events:auto;margin:0}
+#barrierBtn{left:10px;top:12px}
+#useSubweaponBtn{left:10px;top:64px}
+#movePadBtn{left:10px;bottom:11px}
+#dodgeBtn{right:10px;top:12px}
+#fireBtn{right:10px;bottom:11px}
+#waveBtn{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:112px;min-height:42px;margin:0;z-index:2}
+.move-pad{width:128px;height:48px;display:flex;align-items:stretch;justify-content:space-between;padding:0;border:2px solid #8db7d4;border-radius:9px;background:#14263bdc;color:#f5f8fb;box-shadow:0 3px 0 #08162499;overflow:hidden;touch-action:none}
+.move-pad-half{display:grid;place-items:center;flex:1;font-size:19px;line-height:1}
+.move-pad-divider{width:1px;background:#94b3c9;opacity:.7}
+.move-pad[data-active="left"] .move-pad-half[data-direction="left"],.move-pad[data-active="right"] .move-pad-half[data-direction="right"]{background:#2e6692;color:#fff}
+.barrier-btn,.subweapon-use-btn,.dodge-btn,.fire-btn{height:46px;width:54px;border-radius:10px;background:#14263be8;color:#f5f8fb;border:2px solid #7ea1bb;font-size:9px;letter-spacing:.4px;padding:3px;box-shadow:0 3px 0 #08162499}
+.barrier-btn{border-color:#39a96b;color:#b9f6d0}
+.subweapon-use-btn{border-color:#f0c84b;color:#ffe49b}
+.dodge-btn{width:58px;border-color:#8f9ce9;color:#dce3ff}
+.fire-btn{width:72px;height:64px;border-radius:16px;border-color:#62b8ef;color:#e6f5ff;font-size:12px;background:#17456feF}
+.barrier-btn:disabled,.subweapon-use-btn:disabled,.dodge-btn:disabled,.fire-btn:disabled{opacity:.42}
+.wave-btn{background:#f0c84b;border-color:#c2941c;color:#182638;font-size:9px}
+.hud{position:relative;z-index:12}
+.stats{align-items:center}
+.stats button{font-size:8px;padding:4px 7px;margin:0}
+#statBtn{background:#e6f1fa;border-color:#8baec8}
+#leaderboardBtn{background:#fff7d9;border-color:#d2ac3b}
+#settingsBtn{background:#edf3f7}
+.upgrade{z-index:30;overflow:auto;background:rgba(8,19,32,.95);color:#f5f8fb;backdrop-filter:blur(5px)}
+.upgrade-view,.shop-view{width:100%;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.upgrade-head{color:#f5f8fb;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.upgrade-head>div{display:flex;flex-direction:column;gap:3px}
+.upgrade-head span{color:#afc2d1}
+.shop-open-btn,.shop-back-btn{width:auto!important;margin:0!important;padding:7px 15px!important;background:#f0c84b!important;color:#172638!important;border-color:#d6a82c!important;font-size:10px}
+.upgrade-choices{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.upgrade-choice{min-height:66px;background:#182b40;border-color:#57758c;color:#f5f8fb}
+.upgrade-choice b{color:#9be0bb;font-size:10px}
+.upgrade-choice span{color:#d3e0e9}
+.upgrade-choice em{color:#ffdc7a}
+.upgrade-utility-row{display:flex;justify-content:flex-end;gap:7px}
+.upgrade-utility{width:auto!important;margin:0!important;padding:5px 11px!important;background:#20364d!important;color:#eef5fa!important;border-color:#7896ab!important;font-size:9px}
+.upgrade-note{color:#a7bac9;font-size:9px;text-align:center}
+.shop-view{justify-content:flex-start;padding:4px 0}
+.shop-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #617b91;padding:2px 0 7px}
+.shop-head>div{display:flex;flex-direction:column;gap:2px}
+.shop-head b{font-size:14px;letter-spacing:1px;color:#fff}
+.shop-head span{font-size:8px;color:#a9bdcc}
+.shop-head strong{color:#ffdf86;font-size:12px}
+.shop-columns{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0;flex:1}
+.shop-section{min-width:0;display:flex;flex-direction:column;gap:4px}
+.shop-section h3{margin:0;color:#9bd1f1;font-size:9px;letter-spacing:1px}
+.shop-list{display:flex;flex-direction:column;gap:4px;min-height:0}
+.shop-item{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:2px 5px;align-items:center;width:100%!important;min-width:0;margin:0!important;padding:5px 7px!important;text-align:left;background:#172b40!important;color:#eff6fb!important;border:1px solid #4e6b83!important;border-radius:5px;font-size:9px}
+.shop-item:disabled{opacity:.55}
+.shop-item.equipped{border-color:#39a96b!important;background:#183b3a!important}
+.shop-item-copy{display:flex;flex-direction:column;gap:2px;min-width:0;grid-row:1 / span 2}
+.shop-item-copy b{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shop-item-copy small{font-size:7px;color:#a9bdcc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shop-item strong{font-size:8px;color:#ffde85;text-align:right}
+.shop-buy-label{font-size:8px;color:#9bd1f1;text-align:right}
+.shop-message{margin:0;color:#b4c7d5;font-size:8px;min-height:12px;text-align:center}
+.shop-back-btn{align-self:center}
+.message{z-index:18;background:#14263bf2;color:#f5f8fb;border-color:#79b4da}
+.story{z-index:25;background:#fffffff2}
+.panel{z-index:40}
+.settings-panel,.leaderboardPanel,.result-panel{max-height:88vh;overflow:auto}
+.menu-ranking-btn{background:#fff7d9!important;border-color:#d2ac3b!important}
+.control-guide{margin-top:10px;padding:9px;background:#edf3f7;border:1px solid #bdcbd6;border-radius:5px}
+.control-guide h3{font-size:10px;color:#1e78d7;text-align:left;margin:0 0 7px}
+.control-guide-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+.guide-item{display:grid;grid-template-columns:52px 1fr;gap:5px;align-items:center;text-align:left;font-size:8px;line-height:1.4;color:#30495c}
+.guide-item kbd{display:inline-grid;place-items:center;min-height:21px;padding:2px 3px;background:#172b40;color:#fff;border-radius:4px;font-size:7px;font-weight:800}
+.result-panel{max-width:430px}
+@media (max-width:700px){
+  #app{gap:4px;padding:4px}
+  .hud{height:34px;padding:0 5px}
+  .brand{gap:4px;font-size:10px;letter-spacing:1px}
+  .brand-mark{width:21px;height:21px}
+  .stats{gap:4px;font-size:8px}
+  .stats b{font-size:10px}
+  .stats button{font-size:7px;padding:3px 4px}
+  .upgrade{padding:8px}
+  .upgrade-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .upgrade-choice{min-height:55px;padding:5px}
+  .upgrade-choice b{font-size:9px}
+  .upgrade-choice span{font-size:7px}
+  .shop-columns{gap:6px}
+  .shop-item{padding:4px!important}
+  .shop-item-copy b{font-size:8px}
+  .shop-item-copy small{font-size:6px}
+  .shop-item strong,.shop-buy-label{font-size:7px}
+  .move-pad{width:112px;height:44px}
+  #waveBtn{width:96px;min-height:38px;font-size:8px}
+  .fire-btn{width:64px;height:58px}
+  .barrier-btn,.subweapon-use-btn{width:48px;height:42px;font-size:8px}
+  .dodge-btn{width:52px;height:42px}
+  .title-panel{width:min(92vw,460px);padding:12px}
+  .title-panel h1{font-size:36px}
+  .control-guide-grid{gap:4px}
+  .guide-item{font-size:7px;grid-template-columns:45px 1fr}
+}
+@media (max-height:500px){
+  #app{padding:4px;gap:4px}
+  .hud{height:32px}
+  .upgrade{padding:7px}
+  .upgrade-view,.shop-view{gap:5px}
+  .upgrade-choice{min-height:52px}
+  .shop-columns{overflow:auto}
+  .shop-item{min-height:38px}
+  .settings-panel{padding:12px}
+}
+@media (orientation:portrait){
+  #app:after{pointer-events:none}
+  .panel{z-index:60}
+}
