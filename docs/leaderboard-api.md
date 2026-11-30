@@ -4,7 +4,7 @@ The game is hosted as a static site, so score storage must be provided by a smal
 
 ## Endpoints
 
-### GET /leaderboard?limit=20
+### GET /leaderboard?limit=100
 
 Response:
 
@@ -58,7 +58,7 @@ Edit `js/leaderboard.config.js`:
 window.MONAXIA_LEADERBOARD_CONFIG={
   enabled:true,
   endpoint:"https://YOUR-API.example/leaderboard",
-  limit:20
+  limit:100
 };
 ```
 
