@@ -465,7 +465,7 @@ for(const e of [...state.enemies]){
     flash((e.type==="small"?"SMALL":e.type==="medium"?"MEDIUM":"LARGE")+" SELF-DESTRUCT // WARNING");
     continue;
   }
-  if(e.passedPlayer){\n    const dx=PLAYER.x-e.x,dy=PLAYER.y-e.y,dist=Math.hypot(dx,dy)||1;\n    const stopRange=e.range>0?e.range:0;\n    if(dist>stopRange){\n      const step=Math.min(e.speed*dt,dist-stopRange);\n      e.x+=dx/dist*step;e.y+=dy/dist*step;\n    }\n  }else if(advanceEnemy(e,dt)){\n    if(e.selfDestructRadius>0){e.selfDestructTimer=e.selfDestructWarning||.25;e.speed=0;continue}\n    e.passedPlayer=true;\n    e.seg=path.length-1;\n    e.attackCooldown=Math.min(e.attackCooldown??.1,.1);\n    flash("ENEMY // BREACHED DEFENSE LINE");\n  }\nif(state.dodgeCooldown>0)state.dodgeCooldown=Math.max(0,state.dodgeCooldown-dt);
+  if(e.passedPlayer){\n    const dx=PLAYER.x-e.x,dy=PLAYER.y-e.y,dist=Math.hypot(dx,dy)||1;\n    const stopRange=e.range>0?e.range:0;\n    if(dist>stopRange){\n      const step=Math.min(e.speed*dt,dist-stopRange);\n      e.x+=dx/dist*step;e.y+=dy/dist*step;\n    }\n  }else if(advanceEnemy(e,dt)){\n    if(e.selfDestructRadius>0){e.selfDestructTimer=e.selfDestructWarning||.25;e.speed=0;continue}\n    e.passedPlayer=true;\n    e.seg=path.length-1;\n    e.attackCooldown=Math.min(e.attackCooldown??.1,.1);\n  }\nif(state.dodgeCooldown>0)state.dodgeCooldown=Math.max(0,state.dodgeCooldown-dt);
 if(state.hurtTimer>0)state.hurtTimer=Math.max(0,state.hurtTimer-dt);
 if(state.barrierTimer>0)state.barrierTimer=Math.max(0,state.barrierTimer-dt);if(state.barrierTimer<=0)state.defense.barrierActive=false;
 {
@@ -637,7 +637,7 @@ function drawEnemy(e){
   if(e.swordWarning||e.thrustWarning||e.chargeWarning>0){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);const len=e.chargeWarning>0?520:(e.thrustWarning?180:48);ctx.save();ctx.globalAlpha=.3+.25*pulse;ctx.strokeStyle="#d94b4b";ctx.lineWidth=e.chargeWarning>0?4:3;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*len,e.y+Math.sin(a)*len);ctx.stroke();ctx.restore();}
   if(e.dissipateTimer!==undefined){ctx.save();ctx.globalAlpha=clamp(e.dissipateTimer/1.2,0,1);ctx.strokeStyle="#6f8798";ctx.setLineDash([3,3]);ctx.strokeRect(e.x-9,e.y-9,18,18);ctx.restore();}
   const s=7+(e.type.startsWith("boss")?6:e.type.startsWith("elite")?3:e.type==="heavy"?2:0);
-  ctx.save();ctx.translate(e.x,e.y);
+  ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.passedPlayer?1:-1,1);
   ctx.fillStyle=e.armored?"#60798a":"#eef4f8";ctx.strokeStyle="#102033";ctx.lineWidth=1.5;
   if(e.type==="small"||e.type==="medium"||e.type==="large"){ctx.rotate(Math.PI/4);ctx.fillRect(-s*.7,-s*.7,s*1.4,s*1.4);ctx.strokeRect(-s*.7,-s*.7,s*1.4,s*1.4);ctx.fillStyle="#d94b4b";ctx.fillRect(-2,-2,4,4);}
   else if(e.type==="air"){ctx.fillRect(-s,-3,s*2,6);ctx.fillRect(-3,-s,s*.9,4);ctx.fillRect(3,-s,s*.9,4);ctx.strokeRect(-s,-3,s*2,6);}
