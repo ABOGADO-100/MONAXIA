@@ -2,6 +2,15 @@
 const CONFIG=window.MONAXIA_LEADERBOARD_CONFIG||{enabled:false,endpoint:"",limit:100};
 const state={rows:[],rank:null};
 const KEY="monaxia.leaderboard.name.v1";
+const PLAYER_KEY="monaxia.leaderboard.playerId.v1";
+function playerId(){
+  let id=localStorage.getItem(PLAYER_KEY);
+  if(!id){
+    id=globalThis.crypto?.randomUUID?.()||("p-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10));
+    localStorage.setItem(PLAYER_KEY,id);
+  }
+  return id;
+}
 const $=id=>document.getElementById(id);
 const t=k=>window.MONAXIA_I18N?.t(k)||k;
 let lastResult=null;
@@ -32,6 +41,7 @@ async function fetchScores(){
     url.searchParams.set("limit","100");
     const playerName=normalizeName(localStorage.getItem(KEY)||"");
     if(playerName)url.searchParams.set("name",playerName);
+    url.searchParams.set("playerId",playerId());
     const res=await fetch(url.toString(),{headers:{Accept:"application/json"}});
     if(!res.ok)throw new Error("HTTP "+res.status);
     const data=await res.json();
@@ -50,7 +60,7 @@ async function submit(){
   localStorage.setItem(KEY,name);
   setStatus(t("leaderboard.submitting"));
   try{
-    const payload={name,wave:Math.max(0,Number(lastResult.wave)||0),mode:lastResult.mode||"endless",build:lastResult.build||"standard",version:"1"};
+    const payload={playerId:playerId(),name,wave:Math.max(0,Number(lastResult.wave)||0),mode:lastResult.mode||"endless",build:lastResult.build||"standard",version:"1"};
     const res=await fetch(CONFIG.endpoint,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)});
     if(!res.ok)throw new Error("HTTP "+res.status);
     setStatus(t("leaderboard.submitted"));
