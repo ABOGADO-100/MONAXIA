@@ -22,6 +22,10 @@ function cleanName(value: unknown) {
     .replace(/[<>]/g, "")
     .slice(0, 16) || "ANONYMOUS";
 }
+function cleanPlayerId(value: unknown) {
+  const id=String(value ?? "").trim().slice(0,64);
+  return /^[A-Za-z0-9_-]+$/.test(id) ? id : "";
+}
 
 Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -30,27 +34,30 @@ Deno.serve(async req => {
     const rawLimit = Number(new URL(req.url).searchParams.get("limit") || 100);
     const limit = Math.max(1, Math.min(100, Math.floor(rawLimit)));
     const requestedName = cleanName(new URL(req.url).searchParams.get("name") || "");
+    const requestedPlayerId = cleanPlayerId(new URL(req.url).searchParams.get("playerId") || "");
     const { data, error } = await supabase
       .from("monaxia_leaderboard")
-      .select("id,name,wave,created_at")
+      .select("id,player_id,name,wave,created_at")
       .eq("mode", "endless")
       .order("wave", { ascending: false })
       .order("created_at", { ascending: true });
     if (error) return json({error:"DATABASE_ERROR"},500);
 
-    const bestByName = new Map<string, {id:number,name:string,wave:number,created_at:string}>();
+    const bestByPlayer = new Map<string, {id:number,player_id:string,name:string,wave:number,created_at:string}>();
     for (const row of data ?? []) {
-      const key = String(row.name || "").trim().toLocaleLowerCase();
-      const previous = bestByName.get(key);
+      const key = cleanPlayerId(row.player_id) || ("name:"+String(row.name || "").trim().toLocaleLowerCase());
+      const previous = bestByPlayer.get(key);
       if (!previous || Number(row.wave) > Number(previous.wave) ||
           (Number(row.wave) === Number(previous.wave) && String(row.created_at) < String(previous.created_at))) {
-        bestByName.set(key,row);
+        bestByPlayer.set(key,row);
       }
     }
-    const unique = [...bestByName.values()]
+    const unique = [...bestByPlayer.values()]
       .sort((a,b)=>Number(b.wave)-Number(a.wave)||String(a.created_at).localeCompare(String(b.created_at)));
     const scores = unique.slice(0,limit).map(({name,wave})=>({name,wave}));
-    const rankIndex = unique.findIndex(row=>String(row.name||"").trim().toLocaleLowerCase()===requestedName.toLocaleLowerCase());
+    const rankIndex = requestedPlayerId
+      ? unique.findIndex(row=>cleanPlayerId(row.player_id)===requestedPlayerId)
+      : unique.findIndex(row=>String(row.name||"").trim().toLocaleLowerCase()===requestedName.toLocaleLowerCase());
     return json({scores,rank:rankIndex>=0?rankIndex+1:null});
   }
 
@@ -68,7 +75,11 @@ Deno.serve(async req => {
   const mode = String(body.mode || "");
   if (mode !== "endless") return json({error:"ENDLESS_ONLY"},400);
 
+  const playerId = cleanPlayerId(body.playerId);
+  if (!playerId) return json({error:"INVALID_PLAYER_ID"},400);
+
   const row = {
+    player_id: playerId,
     name: cleanName(body.name),
     wave,
     mode,
