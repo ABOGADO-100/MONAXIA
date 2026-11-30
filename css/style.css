@@ -136,3 +136,7 @@
   #app:after{pointer-events:none}
   .panel{z-index:60}
 }
+
+/* Defensive support action button */
+#supportBtn{left:10px;top:64px;width:54px;height:46px;border-color:#39a96b;color:#b9f6d0;background:#14263be8;font-size:8px}
+#supportBtn:disabled{opacity:.42}
