@@ -54,7 +54,7 @@ Deno.serve(async req => {
     }
     const unique = [...bestByPlayer.values()]
       .sort((a,b)=>Number(b.wave)-Number(a.wave)||String(a.created_at).localeCompare(String(b.created_at)));
-    const scores = unique.slice(0,limit).map(({name,wave})=>({name,wave}));
+    const scores = unique.slice(0,limit).map(({name,wave,player_id})=>({name,wave,isMe:requestedPlayerId ? cleanPlayerId(player_id)===requestedPlayerId : false}));
     const rankIndex = requestedPlayerId
       ? unique.findIndex(row=>cleanPlayerId(row.player_id)===requestedPlayerId)
       : unique.findIndex(row=>String(row.name||"").trim().toLocaleLowerCase()===requestedName.toLocaleLowerCase());
