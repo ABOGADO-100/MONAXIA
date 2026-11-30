@@ -29,39 +29,41 @@ async function testStartScreenAndSettings(page) {
   await page.locator("#settingsClose").click();
 }
 
-async function testGameplayAndShop(page, useTouch = false) {
+async function testGameplayAndSupportShop(page, useTouch = false) {
   await assertModeStarted(page, "endless");
 
   const movePad = page.locator("#movePadBtn");
   const bounds = await movePad.boundingBox();
   if (!bounds) throw new Error("Move pad is not visible.");
-  const move = async (x) => {
-    if (useTouch) {
-      await page.touchscreen.tap(bounds.x + x, bounds.y + bounds.height / 2);
-    } else {
-      await page.mouse.move(bounds.x + x, bounds.y + bounds.height / 2);
-      await page.mouse.down();
-      await page.waitForTimeout(30);
-      const moving = await page.evaluate(() => ({
-        left: window.MONAXIA_API.state.moveLeft,
-        right: window.MONAXIA_API.state.moveRight
-      }));
-      await page.mouse.up();
-      return moving;
-    }
-  };
-
   if (!useTouch) {
-    const left = await move(20);
+    await page.mouse.move(bounds.x + 20, bounds.y + bounds.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(30);
+    const left = await page.evaluate(() => ({
+      left: window.MONAXIA_API.state.moveLeft,
+      right: window.MONAXIA_API.state.moveRight
+    }));
+    await page.mouse.up();
     if (!left.left || left.right) throw new Error("Move pad left half did not select left movement.");
-    const right = await move(bounds.width - 20);
+
+    await page.mouse.move(bounds.x + bounds.width - 20, bounds.y + bounds.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(30);
+    const right = await page.evaluate(() => ({
+      left: window.MONAXIA_API.state.moveLeft,
+      right: window.MONAXIA_API.state.moveRight
+    }));
+    await page.mouse.up();
     if (!right.right || right.left) throw new Error("Move pad right half did not select right movement.");
   } else {
-    await move(20);
+    await page.locator("#movePadBtn").tap();
   }
 
   if (await page.locator("[data-weapon]").count() !== 0) {
-    throw new Error("Weapon purchasing buttons are still present during combat.");
+    throw new Error("Combat screen still contains weapon purchase controls.");
+  }
+  if (await page.locator("#shopWeaponList, #shopSubweaponList").count() !== 0) {
+    throw new Error("Shop still exposes weapon purchase lists.");
   }
 
   if (useTouch) await page.locator("#waveBtn").tap();
@@ -76,39 +78,51 @@ async function testGameplayAndShop(page, useTouch = false) {
 
   await page.evaluate(() => {
     const s = window.MONAXIA_API.state;
+    s.hp = s.maxHp * .5;
+    s.supportCharges = 1;
+    s.defense.barrier = 0;
     s.sp = 5000;
-    s.waveActive = false;
-    s.wave = 1;
-    s.weaponPurchasedThisWave = false;
-    window.MONAXIA_API.showUpgrades();
+    window.MONAXIA_API.updateHUD();
   });
-  await page.locator("#openShopBtn").click();
-  if (!(await page.locator("#shopView").isVisible())) throw new Error("Shop did not open from the modification phase.");
+  if (useTouch) await page.locator("#supportBtn").tap();
+  else await page.locator("#supportBtn").click();
 
-  await page.evaluate(() => { window.MONAXIA_API.state.sp = 5000; window.MONAXIA_API.renderShop(); });
-  const mainWeaponItem = page.locator("#shopWeaponList .shop-item").nth(1);
-  if (useTouch) await mainWeaponItem.tap();
-  else await mainWeaponItem.click();
-  const mainWeapon = await page.evaluate(() => ({
-    key: window.MONAXIA_API.state.weapon,
-    purchased: window.MONAXIA_API.state.weaponPurchasedThisWave
+  const pulse = await page.evaluate(() => ({
+    hp: window.MONAXIA_API.state.hp,
+    barrier: window.MONAXIA_API.state.defense.barrier,
+    charges: window.MONAXIA_API.state.supportCharges
   }));
-  if (mainWeapon.key !== "smg" || !mainWeapon.purchased) {
-    throw new Error("Shop did not equip the selected main weapon: " + JSON.stringify(mainWeapon));
+  if (pulse.hp <= 50 || pulse.barrier !== 1 || pulse.charges !== 0) {
+    throw new Error("Support pulse did not restore the player: " + JSON.stringify(pulse));
   }
 
   await page.evaluate(() => {
     const s = window.MONAXIA_API.state;
-    s.wave = 5;
-    s.sp = 5000;
-    s.subweaponPurchasedWave = 0;
-    window.MONAXIA_API.renderShop();
+    s.waveActive = false;
+    s.wave = 1;
+    window.MONAXIA_API.showUpgrades();
   });
-  const subweaponItem = page.locator("#shopSubweaponList .shop-item").first();
-  if (useTouch) await subweaponItem.tap();
-  else await subweaponItem.click();
-  const subweapon = await page.evaluate(() => window.MONAXIA_API.state.subweapon?.key);
-  if (subweapon !== "rocket") throw new Error("Shop did not purchase the selected sub-weapon.");
+  await page.locator("#openShopBtn").click();
+  if (!(await page.locator("#shopView").isVisible())) throw new Error("Support shop did not open from the modification phase.");
+
+  await page.evaluate(() => { window.MONAXIA_API.state.sp = 5000; window.MONAXIA_API.renderShop(); });
+  const barrierCell = page.locator("#shopDefenseList .shop-item").nth(1);
+  if (useTouch) await barrierCell.tap();
+  else await barrierCell.click();
+  const barrierAfterPurchase = await page.evaluate(() => window.MONAXIA_API.state.defense.barrier);
+  if (barrierAfterPurchase !== 2) throw new Error("Barrier cell purchase did not increase barrier storage.");
+
+  const mobility = page.locator("#shopSupportList .shop-item").nth(1);
+  if (useTouch) await mobility.tap();
+  else await mobility.click();
+  const walkSpeed = await page.evaluate(() => window.MONAXIA_API.state.walkSpeed);
+  if (walkSpeed <= 92) throw new Error("Mobility module did not increase movement speed.");
+
+  const supportPulse = page.locator("#shopSupportList .shop-item").nth(2);
+  if (useTouch) await supportPulse.tap();
+  else await supportPulse.click();
+  const charges = await page.evaluate(() => window.MONAXIA_API.state.supportCharges);
+  if (charges !== 1) throw new Error("Support charge purchase did not add a charge.");
 
   await page.locator("#shopBackBtn").click();
   if (!(await page.locator("#upgradeView").isVisible())) throw new Error("Shop back button did not return to modifications.");
@@ -145,7 +159,7 @@ async function testResultRanking(page) {
     });
 
     await testStartScreenAndSettings(page);
-    await testGameplayAndShop(page, touch);
+    await testGameplayAndSupportShop(page, touch);
     if (!touch) await testResultRanking(page);
 
     const assetChecks = await page.evaluate(async () => {
@@ -162,7 +176,7 @@ async function testResultRanking(page) {
     await page.close();
   }
   await browser.close();
-  console.log("MONAXIA desktop + mobile shop/control/ranking smoke tests passed.");
+  console.log("MONAXIA desktop + mobile support-shop/control/ranking smoke tests passed.");
 })().catch(error => {
   console.error(error.stack || error);
   process.exit(1);
