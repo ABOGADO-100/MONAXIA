@@ -14,8 +14,23 @@ function result(reason){const s=api()?.state;if(!s)return;const elapsed=(runStar
 function suspend(){const s=api()?.state;if(!s)return; s.running=false;s.firing=false;const data=safeState();data.elapsedSeconds=(runStartedAt?Date.now()-runStartedAt:0)/1000;localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,reason:"suspend",at:Date.now(),state:data,modLevels:{...api().modLevels},selectedBuild:api().selectedBuild||"standard",settings}));result("suspend")}
 function retreat(){const s=api()?.state;if(!s)return;s.running=false;s.firing=false;localStorage.removeItem(SAVE_KEY);result("retreat")}
 function flash(msg){const el=$("message");if(!el)return;el.textContent=msg;el.classList.remove("hidden");clearTimeout(flash.timer);flash.timer=setTimeout(()=>el.classList.add("hidden"),1500)}
-window.MONAXIA_FEATURES={saveGame,loadGame,deleteSave,result,setDamage:(v)=>damageDealt+=v,getSettings:()=>settings};
-function init(){window.MONAXIA_I18N?.apply();$("settingsBtn")?.addEventListener("click",()=>{$("settingsPanel").classList.remove("hidden")});$("settingsClose")?.addEventListener("click",()=>{$("settingsPanel").classList.add("hidden")});$("langJa")?.addEventListener("click",()=>window.MONAXIA_I18N.setLocale("ja"));$("langEn")?.addEventListener("click",()=>window.MONAXIA_I18N.setLocale("en"));$("bgmVolume")?.addEventListener("input",e=>{settings.bgm=+e.target.value;localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))});$("seVolume")?.addEventListener("input",e=>{settings.se=+e.target.value;localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))});$("suspendBtn")?.addEventListener("click",suspend);$("retreatBtn")?.addEventListener("click",retreat);$("resultContinue")?.addEventListener("click",()=>{ $("resultPanel").classList.add("hidden");$("menu").classList.remove("hidden")});$("bgmVolume").value=settings.bgm;$("seVolume").value=settings.se;
+window.MONAXIA_FEATURES={saveGame,loadGame,deleteSave,result,setDamage:(v)=>damageDealt+=v,getSettings:()=>settings,se};
+function se(type="ui"){
+  if(!settings.se)return;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    const ac=se.ac||(se.ac=new AC());if(ac.state==="suspended")ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),now=ac.currentTime;
+    const cfg=type==="shot"?{a:180,b:90,d:.045}:{a:520,b:760,d:.07};
+    o.type=type==="shot"?"square":"triangle";o.frequency.setValueAtTime(cfg.a,now);o.frequency.exponentialRampToValueAtTime(cfg.b,now+cfg.d);
+    g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.055*(settings.se/100),now+.005);g.gain.exponentialRampToValueAtTime(.0001,now+cfg.d);
+    o.connect(g).connect(ac.destination);o.start(now);o.stop(now+cfg.d+.01);
+  }catch(e){}
+}
+function init(){window.MONAXIA_I18N?.apply();$("settingsBtn")?.addEventListener("click",()=>{$("settingsPanel").classList.remove("hidden");se()});
+document.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>se()));
+$("fireBtn")?.addEventListener("pointerdown",()=>se("shot"));
+$("game")?.addEventListener("pointerdown",()=>{if(api()?.state?.running)se("shot")});$("settingsClose")?.addEventListener("click",()=>{$("settingsPanel").classList.add("hidden")});$("langJa")?.addEventListener("click",()=>window.MONAXIA_I18N.setLocale("ja"));$("langEn")?.addEventListener("click",()=>window.MONAXIA_I18N.setLocale("en"));$("bgmVolume")?.addEventListener("input",e=>{settings.bgm=+e.target.value;localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))});$("seVolume")?.addEventListener("input",e=>{settings.se=+e.target.value;localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))});$("suspendBtn")?.addEventListener("click",suspend);$("retreatBtn")?.addEventListener("click",retreat);$("resultContinue")?.addEventListener("click",()=>{ $("resultPanel").classList.add("hidden");$("menu").classList.remove("hidden")});$("bgmVolume").value=settings.bgm;$("seVolume").value=settings.se;
 if(localStorage.getItem(SAVE_KEY)){const b=document.createElement("button");b.id="continueSaveBtn";b.dataset.i18n="save.continue";b.textContent=t("save.continue");$("menu").appendChild(b);b.addEventListener("click",()=>{if(loadGame())$("menu").classList.add("hidden")})}
 runStartedAt=Date.now();
 }
