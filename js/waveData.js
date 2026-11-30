@@ -557,7 +557,8 @@ function validateWaveData() {
       for(const phase of c.phases) for(const entry of phase) {
         const e=ENEMY_TYPES[entry.enemy];
         if(!e) errors.push("Unknown enemy: "+entry.enemy);
-        else if(e.firstWave>wave.wave) errors.push(entry.enemy+" used before firstWave at wave "+wave.wave);\n        if(e.growthCurve&&!e.growthCurve.hp||e.growthCurve&&!e.growthCurve.attack||e.growthCurve&&!e.growthCurve.defense) errors.push("Incomplete growthCurve: "+entry.enemy);
+        else if(e.firstWave>wave.wave) errors.push(entry.enemy+" used before firstWave at wave "+wave.wave);
+        if(e.growthCurve&&!e.growthCurve.hp||e.growthCurve&&!e.growthCurve.attack||e.growthCurve&&!e.growthCurve.defense) errors.push("Incomplete growthCurve: "+entry.enemy);
       }
       if(lastUse[name]!==undefined && wave.wave-lastUse[name]<3 && !(lastUse[name]<=2 && wave.wave<=2)) {
         errors.push("Cooldown violation: "+name+" at wave "+wave.wave);
