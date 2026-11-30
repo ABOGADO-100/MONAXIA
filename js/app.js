@@ -474,7 +474,7 @@ for(const p of state.particles){
   p.life-=dt;
   if(!p.beam){p.x+=p.vx*dt;p.y+=p.vy*dt}
 }
-state.particles=state.particles.filter(p=>p.life>0);state.particles=state.particles.filter(p=>p.life>0);updateHUD()}
+state.particles=state.particles.filter(p=>p.life>0);state.particles=state.particles.filter(p=>p.life>0);updateHUD()}}
 function draw(){ctx.fillStyle="#f2f6f9";ctx.fillRect(0,0,W,H);
 for(let x=0;x<W;x+=16){ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(x,0,8,H)}
 ctx.fillStyle="#c7d9e5";for(let i=0;i<18;i++){const x=(i*73)%W,y=(i*47)%H;ctx.fillRect(x,y,18,2)}
