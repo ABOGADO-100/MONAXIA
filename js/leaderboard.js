@@ -37,6 +37,7 @@ async function fetchScores(){
 }
 async function submit(){
   if(!lastResult||!enabled())return;
+  if(lastResult.mode!=="endless"){setStatus(t("leaderboard.endlessOnly"),true);return;}
   const input=$("leaderboardName");
   const name=normalizeName(input?.value)||"ANONYMOUS";
   if(input)input.value=name;
