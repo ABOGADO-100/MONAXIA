@@ -704,6 +704,11 @@ function drawEnemy(e){
   if(e.beamWarning){const a=e.beamAngle||0;ctx.save();ctx.globalAlpha=.25+.2*pulse;ctx.strokeStyle="#39a96b";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*700,e.y+Math.sin(a)*700);ctx.stroke();ctx.restore();}
   if(e.swordWarning||e.thrustWarning||e.chargeWarning>0){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);const len=e.chargeWarning>0?520:(e.thrustWarning?180:48);ctx.save();ctx.globalAlpha=.3+.25*pulse;ctx.strokeStyle="#d94b4b";ctx.lineWidth=e.chargeWarning>0?4:3;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*len,e.y+Math.sin(a)*len);ctx.stroke();ctx.restore();}
   if(e.dissipateTimer!==undefined){ctx.save();ctx.globalAlpha=clamp(e.dissipateTimer/1.2,0,1);ctx.strokeStyle="#6f8798";ctx.setLineDash([3,3]);ctx.strokeRect(e.x-9,e.y-9,18,18);ctx.restore();}
+  const warningActive=e.attackWindup>0||e.beamWarning>0||e.swordWarning>0||e.thrustWarning>0||e.chargeWarning>0||e.bossBeamWarning>0||e.swordComboWarning>0||e.bossThrustWarning>0||e.selfDestructTimer!==null&&e.selfDestructTimer!==undefined;
+  if(warningActive){
+    const warningColor=e.attackWindupType==="melee"||e.swordWarning||e.thrustWarning||e.bossThrustWarning||e.chargeWarning||e.swordComboWarning||e.selfDestructTimer!==null&&e.selfDestructTimer!==undefined?"#d94b4b":"#f0c84b";
+    ctx.save();ctx.globalAlpha=.55+.35*pulse;ctx.fillStyle=warningColor;ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText("!",e.x,e.y-12);ctx.restore();
+  }
   const s=7+(e.type.startsWith("boss")?6:e.type.startsWith("elite")?3:e.type==="heavy"?2:0);
   ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.passedPlayer?1:-1,1);
   ctx.fillStyle=e.armored?"#60798a":"#eef4f8";ctx.strokeStyle="#102033";ctx.lineWidth=1.5;
