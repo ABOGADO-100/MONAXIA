@@ -9,7 +9,7 @@ if(waveBalanceSummary.length){
   console.log(window.MONAXIA_WAVES?.formatWaveBalanceReport?.(1)||"");
   console.groupEnd();
 }
-const W=canvas.width,H=canvas.height;const PLAYER={x:48,y:135};
+const W=canvas.width,H=canvas.height;const PLAYER_RIGHT_WALL=Math.min(W-90,220);const PLAYER={x:48,y:135};
 const path=[{x:490,y:135},{x:430,y:135},{x:360,y:135},{x:290,y:135},{x:220,y:135},{x:150,y:135},{x:90,y:135},{x:48,y:135}];
 const STARTING_BUILDS={
   standard:{name:"STANDARD",stats:{hp:100,attack:20,rate:50,bulletSpeed:50,reload:50,accuracy:50}},
@@ -480,7 +480,7 @@ if(state.barrierTimer>0)state.barrierTimer=Math.max(0,state.barrierTimer-dt);if(
   state.moveVelocity=inputDir*state.walkSpeed;
   if(inputDir!==0)state.facing=inputDir;
   const previousX=PLAYER.x;
-  const rightWall=Math.min(W-90,220);
+  const rightWall=PLAYER_RIGHT_WALL;
   PLAYER.x=clamp(PLAYER.x+state.moveVelocity*dt,48,rightWall);
   const actualDx=PLAYER.x-previousX;
   state.worldScroll+=actualDx*.42;
@@ -490,7 +490,7 @@ if(state.barrierTimer>0)state.barrierTimer=Math.max(0,state.barrierTimer-dt);if(
 if(state.dodgeTimer>0){
   const dodgeSpeed=64/.12;
   PLAYER.x+=state.dodgeDx*dodgeSpeed*dt;PLAYER.y+=state.dodgeDy*dodgeSpeed*dt;
-  PLAYER.x=clamp(PLAYER.x,28,W-28);PLAYER.y=clamp(PLAYER.y,32,H-32);
+  PLAYER.x=clamp(PLAYER.x,48,PLAYER_RIGHT_WALL);PLAYER.y=clamp(PLAYER.y,32,H-32);
   state.dodgeTimer=Math.max(0,state.dodgeTimer-dt);
 }
 updateHeroWeapon(dt);
