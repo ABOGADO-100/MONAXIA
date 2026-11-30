@@ -501,6 +501,7 @@ function showUpgrades(){
     utility.appendChild(rb);
   }
   $("upgradeSub").textContent="WAVE "+state.wave+" CLEAR // SELECT 1 / "+count;
+  $("controls").classList.add("hidden");
   $("upgradePanel").classList.remove("hidden");
   updateHUD();
 }
@@ -555,7 +556,7 @@ function purchaseSupport(key){
 }
 function keyIsStatus(key){return key in MOD_VALUES}
 function abilityDisplay(key,value){if(["shootReduction","meleeReduction","hpRegen","onKillHeal","critRate","critDamage"].includes(key))return "+"+value+"%";if(key==="penetration"||key==="burn"||key==="stun"||key==="barrier")return "+"+value;if(key==="revival")return "復活時HP "+value+"%";return "有効";}
-function applyUpgrade(mod){const current=modLevels[mod.key]||0;if(keyIsStatus(mod.key)){const maxLevel=mod.key==="magazine"?3:5;if(mod.level===current)modLevels[mod.key]=Math.min(maxLevel,current+1);else if(mod.level>current)modLevels[mod.key]=mod.level;else return flash("LOWER LEVEL // NO CHANGE");}else{applyAbility(mod.key,mod.level);}const oldMax=state.maxHp;rebuildPlayerStats();if(mod.key==="hp")state.hp=Math.min(state.maxHp,state.hp+(state.maxHp-oldMax));state.enhance++;updateHUD();$("statPanel").classList.add("hidden");$("shopView").classList.add("hidden");$("upgradePanel").classList.add("hidden");$("upgradeView").classList.remove("hidden");flash("MOD INSTALLED // "+MOD_NAMES[mod.key]+" Lv."+modLevels[mod.key]);if(state.mode==="story"){if(state.wave>=5){endGame(true);return}showStory(state.wave)}}
+function applyUpgrade(mod){const current=modLevels[mod.key]||0;if(keyIsStatus(mod.key)){const maxLevel=mod.key==="magazine"?3:5;if(mod.level===current)modLevels[mod.key]=Math.min(maxLevel,current+1);else if(mod.level>current)modLevels[mod.key]=mod.level;else return flash("LOWER LEVEL // NO CHANGE");}else{applyAbility(mod.key,mod.level);}const oldMax=state.maxHp;rebuildPlayerStats();if(mod.key==="hp")state.hp=Math.min(state.maxHp,state.hp+(state.maxHp-oldMax));state.enhance++;updateHUD();$("statPanel").classList.add("hidden");$("shopView").classList.add("hidden");$("upgradePanel").classList.add("hidden");$("upgradeView").classList.remove("hidden");$("controls").classList.remove("hidden");flash("MOD INSTALLED // "+MOD_NAMES[mod.key]+" Lv."+modLevels[mod.key]);if(state.mode==="story"){if(state.wave>=5){endGame(true);return}showStory(state.wave)}}
 function update(dt){if(!state.running)return;if(state.hitStop>0){state.hitStop=Math.max(0,state.hitStop-dt);state.screenShake=Math.max(0,state.screenShake-dt*1.8);return;}
 if(state.waveActive){state.phaseElapsed+=dt;state.hp=Math.min(state.maxHp,state.hp+state.maxHp*(state.abilities.hpRegen/100)*dt);const next=state.phaseQueue[0];if(next&&state.enemies.length<state.maxSimultaneous&&state.phaseElapsed>=next.at){spawnEnemy(next.enemy);state.phaseQueue.shift()}if(!next&&state.enemies.length===0){const nextPhase=state.phaseIndex+1;const hasNext=state.waveConfig&&state.waveConfig.compositions.some(name=>window.MONAXIA_WAVES.COMPOSITIONS[name].phases[nextPhase]);if(hasNext){state.phaseIndex=nextPhase;beginPhase()}else{state.waveActive=false;state.sp+=Math.round((25+state.wave*8));flash("WAVE CLEAR // ENHANCEMENT READY");showUpgrades()}}}
 for(const e of [...state.enemies]){
