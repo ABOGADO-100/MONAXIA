@@ -136,7 +136,7 @@ const COMPOSITIONS = {
     firstWave:6,
     phases:[
       [{enemy:"air",count:7},{enemy:"ground",count:3}],
-      [{enemy:"air",count:7},{enemy:"small",count:6}]
+      [{enemy:"air",count:7},{enemy:"small",count:13}]
     ]
   },
   "自爆包囲構築1": {
@@ -220,7 +220,7 @@ const COMPOSITIONS = {
     firstWave:11,
     phases:[
       [{enemy:"large",count:1},{enemy:"medium",count:3},{enemy:"fast",count:4}],
-      [{enemy:"heavy",count:2},{enemy:"large",count:1}]
+      [{enemy:"slow",count:2},{enemy:"large",count:1}]
     ]
   },
   "重装護衛構築1": {
