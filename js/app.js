@@ -433,7 +433,7 @@ function updateEnemyAttacks(dt){
   for(const p of [...state.enemyProjectiles]){
     if(p.missileLife!==undefined){p.missileLife-=dt;if(p.missileLife<=0){state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);continue}}
     p.x+=p.dx*p.speed*dt;p.y+=p.dy*p.speed*dt;
-    if(Math.hypot(p.x-PLAYER.x,p.y-PLAYER.y)<7){if(p.kind==="charge"&&state.defense.barrier>0){state.defense.barrier--;flash("BARRIER // CHARGE BLOCKED")}else damagePlayer(p.damage,p.kind==="charge"?"bossCharge":"ranged");state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);continue}
+    if(Math.hypot(p.x-PLAYER.x,p.y-PLAYER.y)<7){if(p.kind==="charge"&&state.defense.barrierActive){state.defense.barrierActive=false;state.barrierTimer=.35;flash("BARRIER // CHARGE BLOCKED")}else damagePlayer(p.damage,p.kind==="charge"?"bossCharge":"ranged");state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);continue}
     if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);
   }
 }
