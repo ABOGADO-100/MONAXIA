@@ -10,7 +10,7 @@ if(waveBalanceSummary.length){
   console.groupEnd();
 }
 const W=canvas.width,H=canvas.height;const PLAYER_RIGHT_WALL=Math.min(W-90,220);const PLAYER={x:48,y:135};
-const path=[{x:490,y:135},{x:430,y:135},{x:360,y:135},{x:290,y:135},{x:220,y:135},{x:150,y:135},{x:90,y:135},{x:48,y:135}];
+const path=[{x:W+24,y:135},{x:430,y:135},{x:360,y:135},{x:290,y:135},{x:220,y:135},{x:150,y:135},{x:90,y:135},{x:48,y:135}];
 const STARTING_BUILDS={
   standard:{name:"STANDARD",stats:{hp:100,attack:20,rate:50,bulletSpeed:50,reload:50,accuracy:50}},
   rapid:{name:"RAPID FIRE",stats:{hp:85,attack:14,rate:90,bulletSpeed:55,reload:80,accuracy:45}},
@@ -522,12 +522,27 @@ for(const p of state.particles){
 state.particles=state.particles.filter(p=>p.life>0);state.particles=state.particles.filter(p=>p.life>0);updateHUD()}}
 function draw(){
   const t=performance.now()/1000;
+  const scroll=state.worldScroll||0;
   ctx.fillStyle="#f2f6f9";ctx.fillRect(0,0,W,H);
-  const scroll=state.worldScroll||0;for(let x=0;x<W;x+=16){const sx=x-(scroll%32);ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(sx,0,8,H)}
+  // Layered city parallax: the world moves with MONAXIA, while distant layers drift more slowly.
+  const layers=[{step:58,speed:.16,base:18,amp:18},{step:43,speed:.28,base:27,amp:24},{step:31,speed:.42,base:34,amp:30}];
+  for(let layer=0;layer<layers.length;layer++){
+    const cfg=layers[layer];
+    for(let i=-2;i<Math.ceil(W/cfg.step)+2;i++){
+      const x=i*cfg.step-((scroll*cfg.speed)%cfg.step);
+      const h=cfg.base+((i*17+layer*23)%cfg.amp);
+      ctx.fillStyle=layer===0?"#e2ebf1":layer===1?"#d5e2ea":"#cbdbe5";
+      ctx.fillRect(x,118-h,cfg.step-5,h);
+      if(layer>0){ctx.fillStyle=layer===1?"#f0c84b":"#b9ddff";if(Math.sin(t*(1.1+layer*.25)+i)>0)ctx.fillRect(x+7,123-h,3,2);}
+    }
+  }
+  // Foreground road texture follows the playable movement.
+  for(let x=0;x<W;x+=16){const sx=x-(scroll%32);ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(sx,126,8,H-126)}
   ctx.fillStyle="#c7d9e5";
-  for(let i=0;i<18;i++){const x=(i*73)%W,y=(i*47)%H;ctx.fillRect(x,y,18,2)}
-  // Animated distant city / defense lights.
-  for(let i=0;i<10;i++){const x=((12+i*49-scroll*.35)%W+W)%W,h=10+(i*17)%25;ctx.fillStyle=i%2?"#d9e7ef":"#cddce6";ctx.fillRect(x,122-h,24,h);ctx.fillStyle="#f0c84b";if(Math.sin(t*1.5+i)>0)ctx.fillRect(x+5,126-h,3,2)}
+  for(let i=0;i<18;i++){const x=((i*73-scroll*.55)%W+W)%W,y=(i*47)%H;ctx.fillRect(x,y,18,2)}
+  // Subtle right-side entry marker: enemies remain off-screen until they approach.
+  ctx.globalAlpha=.5+.15*Math.sin(t*2);
+  ctx.fillStyle="#d94b4b";ctx.fillRect(W-4,106,2,58);
   ctx.globalAlpha=.35;
   ctx.strokeStyle="#39a96b";ctx.lineWidth=1;
   const scanY=((t*22)%H);ctx.beginPath();ctx.moveTo(0,scanY);ctx.lineTo(W,scanY);ctx.stroke();
