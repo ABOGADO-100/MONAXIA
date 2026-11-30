@@ -509,7 +509,20 @@ for(const e of [...state.enemies]){
     flash((e.type==="small"?"SMALL":e.type==="medium"?"MEDIUM":"LARGE")+" SELF-DESTRUCT // WARNING");
     continue;
   }
-  if(e.passedPlayer){\n    const dx=PLAYER.x-e.x,dy=PLAYER.y-e.y,dist=Math.hypot(dx,dy)||1;\n    const stopRange=e.range>0?e.range:0;\n    if(dist>stopRange){\n      const step=Math.min(e.speed*dt,dist-stopRange);\n      e.x+=dx/dist*step;e.y+=dy/dist*step;\n    }\n  }else if(advanceEnemy(e,dt)){\n    if(e.selfDestructRadius>0){e.selfDestructTimer=e.selfDestructWarning||.25;e.speed=0;continue}\n    e.passedPlayer=true;\n    e.seg=path.length-1;\n    e.attackCooldown=Math.min(e.attackCooldown??.1,.1);\n  }\nif(state.dodgeCooldown>0)state.dodgeCooldown=Math.max(0,state.dodgeCooldown-dt);if(state.hitInvuln>0)state.hitInvuln=Math.max(0,state.hitInvuln-dt);
+  if(e.passedPlayer){
+    const dx=PLAYER.x-e.x,dy=PLAYER.y-e.y,dist=Math.hypot(dx,dy)||1;
+    const stopRange=e.range>0?e.range:0;
+    if(dist>stopRange){
+      const step=Math.min(e.speed*dt,dist-stopRange);
+      e.x+=dx/dist*step;e.y+=dy/dist*step;
+    }
+  }else if(advanceEnemy(e,dt)){
+    if(e.selfDestructRadius>0){e.selfDestructTimer=e.selfDestructWarning||.25;e.speed=0;continue}
+    e.passedPlayer=true;
+    e.seg=path.length-1;
+    e.attackCooldown=Math.min(e.attackCooldown??.1,.1);
+  }
+if(state.dodgeCooldown>0)state.dodgeCooldown=Math.max(0,state.dodgeCooldown-dt);if(state.hitInvuln>0)state.hitInvuln=Math.max(0,state.hitInvuln-dt);
 if(state.hurtTimer>0)state.hurtTimer=Math.max(0,state.hurtTimer-dt);
 if(state.barrierTimer>0)state.barrierTimer=Math.max(0,state.barrierTimer-dt);if(state.barrierTimer<=0)state.defense.barrierActive=false;if(state.rearThreatCooldown>0)state.rearThreatCooldown=Math.max(0,state.rearThreatCooldown-dt);
 {
@@ -580,7 +593,16 @@ function draw(){
   for(let x=0;x<W;x+=16){const sx=x-(scroll%32);ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(sx,126,8,H-126)}
   ctx.fillStyle="#c7d9e5";
   for(let i=0;i<18;i++){const x=((i*73-scroll*.55)%W+W)%W,y=(i*47)%H;ctx.fillRect(x,y,18,2)}
-  // Right-side incoming indicators: enemies outside the viewport are telegraphed without revealing their exact position.\n  const incomingEnemies=state.enemies.filter(e=>e.x>W);\n  ctx.globalAlpha=.5+.15*Math.sin(t*2);\n  ctx.fillStyle="#d94b4b";ctx.fillRect(W-4,106,2,58);\n  for(let i=0;i<Math.min(4,incomingEnemies.length);i++){const yy=112+i*12;ctx.beginPath();ctx.moveTo(W-10,yy);ctx.lineTo(W-2,yy+4);ctx.lineTo(W-10,yy+8);ctx.strokeStyle="#d94b4b";ctx.lineWidth=2;ctx.stroke()}\n  ctx.globalAlpha=.35;\n  ctx.strokeStyle="#39a96b";ctx.lineWidth=1;\n  const scanY=((t*22)%H);ctx.beginPath();ctx.moveTo(0,scanY);ctx.lineTo(W,scanY);ctx.stroke();\n  ctx.globalAlpha=1;\n  const rearThreats=state.enemies.filter(e=>e.passedPlayer&&e.x<PLAYER.x);
+  // Right-side incoming indicators: enemies outside the viewport are telegraphed without revealing their exact position.
+  const incomingEnemies=state.enemies.filter(e=>e.x>W);
+  ctx.globalAlpha=.5+.15*Math.sin(t*2);
+  ctx.fillStyle="#d94b4b";ctx.fillRect(W-4,106,2,58);
+  for(let i=0;i<Math.min(4,incomingEnemies.length);i++){const yy=112+i*12;ctx.beginPath();ctx.moveTo(W-10,yy);ctx.lineTo(W-2,yy+4);ctx.lineTo(W-10,yy+8);ctx.strokeStyle="#d94b4b";ctx.lineWidth=2;ctx.stroke()}
+  ctx.globalAlpha=.35;
+  ctx.strokeStyle="#39a96b";ctx.lineWidth=1;
+  const scanY=((t*22)%H);ctx.beginPath();ctx.moveTo(0,scanY);ctx.lineTo(W,scanY);ctx.stroke();
+  ctx.globalAlpha=1;
+  const rearThreats=state.enemies.filter(e=>e.passedPlayer&&e.x<PLAYER.x);
   if(rearThreats.length){
     ctx.globalAlpha=.45+.15*Math.sin(t*5);
     ctx.strokeStyle="#d94b4b";
@@ -599,7 +621,9 @@ function draw(){
     ctx.fillText("REAR",7,94);
     ctx.globalAlpha=1;
   }
-  // Defense-line marker keeps the protected left-side boundary readable while remaining non-blocking.\n  ctx.globalAlpha=.55;ctx.strokeStyle="#39a96b";ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(48,103);ctx.lineTo(48,167);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;\n  ctx.lineWidth=30;ctx.strokeStyle="#b8c8d2";ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);for(let i=1;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);ctx.stroke();
+  // Defense-line marker keeps the protected left-side boundary readable while remaining non-blocking.
+  ctx.globalAlpha=.55;ctx.strokeStyle="#39a96b";ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(48,103);ctx.lineTo(48,167);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+  ctx.lineWidth=30;ctx.strokeStyle="#b8c8d2";ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);for(let i=1;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);ctx.stroke();
   ctx.lineWidth=2;ctx.strokeStyle="#6f8798";ctx.stroke();
   drawBase(24,PLAYER.y);drawHero(PLAYER.x,PLAYER.y);
   for(const e of state.enemies)drawEnemy(e);
@@ -754,7 +778,9 @@ canvas.addEventListener("pointerdown",ev=>{
 canvas.addEventListener("pointerup",()=>state.firing=false);
 canvas.addEventListener("pointercancel",()=>state.firing=false);
 canvas.addEventListener("pointerleave",()=>state.firing=false);
-$("useSubweaponBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)useSubweapon()});$("moveLeftBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running){state.moveLeft=true;ev.currentTarget.setPointerCapture?.(ev.pointerId)}});$("moveLeftBtn").addEventListener("pointerup",ev=>{state.moveLeft=false;ev.currentTarget.releasePointerCapture?.(ev.pointerId)});$("moveLeftBtn").addEventListener("pointercancel",()=>state.moveLeft=false);$("moveLeftBtn").addEventListener("lostpointercapture",()=>state.moveLeft=false);$("moveRightBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running){state.moveRight=true;ev.currentTarget.setPointerCapture?.(ev.pointerId)}});$("moveRightBtn").addEventListener("pointerup",ev=>{state.moveRight=false;ev.currentTarget.releasePointerCapture?.(ev.pointerId)});$("moveRightBtn").addEventListener("pointercancel",()=>state.moveRight=false);$("moveRightBtn").addEventListener("lostpointercapture",()=>state.moveRight=false);\n$("dodgeBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)dodge()});\n$("barrierBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)deployBarrier()});
+$("useSubweaponBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)useSubweapon()});$("moveLeftBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running){state.moveLeft=true;ev.currentTarget.setPointerCapture?.(ev.pointerId)}});$("moveLeftBtn").addEventListener("pointerup",ev=>{state.moveLeft=false;ev.currentTarget.releasePointerCapture?.(ev.pointerId)});$("moveLeftBtn").addEventListener("pointercancel",()=>state.moveLeft=false);$("moveLeftBtn").addEventListener("lostpointercapture",()=>state.moveLeft=false);$("moveRightBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running){state.moveRight=true;ev.currentTarget.setPointerCapture?.(ev.pointerId)}});$("moveRightBtn").addEventListener("pointerup",ev=>{state.moveRight=false;ev.currentTarget.releasePointerCapture?.(ev.pointerId)});$("moveRightBtn").addEventListener("pointercancel",()=>state.moveRight=false);$("moveRightBtn").addEventListener("lostpointercapture",()=>state.moveRight=false);
+$("dodgeBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)dodge()});
+$("barrierBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)deployBarrier()});
 $("fireBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)state.firing=true});
 $("fireBtn").addEventListener("pointerup",()=>state.firing=false);
 $("fireBtn").addEventListener("pointercancel",()=>state.firing=false);
