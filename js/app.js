@@ -894,7 +894,10 @@ function updateHUD(){$("gold").textContent=Math.floor(state.sp);$("hp").textCont
 function endGame(win){state.running=false;state.waveActive=false;$("upgradePanel").classList.add("hidden");$("gameOver").classList.add("hidden");if(window.MONAXIA_FEATURES?.result)window.MONAXIA_FEATURES.result(win?"clear":"defeat");}
 function point(ev){const r=canvas.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
 window.addEventListener("keydown",ev=>{if(ev.key==="ArrowLeft"||ev.key==="a")state.moveLeft=true;if(ev.key==="ArrowRight"||ev.key==="d")state.moveRight=true;});window.addEventListener("keyup",ev=>{if(ev.key==="ArrowLeft"||ev.key==="a")state.moveLeft=false;if(ev.key==="ArrowRight"||ev.key==="d")state.moveRight=false;});function pauseForFocusLoss(){if(!state.running)return;state.focusPaused=true;state.moveLeft=false;state.moveRight=false;state.firing=false;state.last=performance.now();}function resumeFromFocus(){if(!state.focusPaused)return;state.focusPaused=false;state.last=performance.now();flash("SYSTEM // RESUME");}window.addEventListener("blur",pauseForFocusLoss);window.addEventListener("focus",resumeFromFocus);document.addEventListener("visibilitychange",()=>document.hidden?pauseForFocusLoss():resumeFromFocus());
-canvas.addEventListener("contextmenu",ev=>ev.preventDefault());\ncanvas.addEventListener("selectstart",ev=>ev.preventDefault());\ndocument.addEventListener("selectstart",ev=>{if(ev.target instanceof Element && ev.target.closest("#app"))ev.preventDefault();});\nfunction updateAimFromFireControl(ev){
+canvas.addEventListener("contextmenu",ev=>ev.preventDefault());
+canvas.addEventListener("selectstart",ev=>ev.preventDefault());
+document.addEventListener("selectstart",ev=>{if(ev.target instanceof Element && ev.target.closest("#app"))ev.preventDefault();});
+function updateAimFromFireControl(ev){
   const rect=$("fireBtn").getBoundingClientRect();
   const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
   let dx=ev.clientX-cx,dy=ev.clientY-cy;
