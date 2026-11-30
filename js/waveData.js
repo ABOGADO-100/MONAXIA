@@ -437,8 +437,8 @@ const WAVE_DATA = [
 
 function buildEndlessWaveConfig(wave){
   if(wave<=25)return WAVE_DATA.find(w=>w.wave===wave)||null;
-  const cycle=Math.floor((wave-26)/5);
-  const bossWave=wave%5===0;
+  const cycle=Math.floor((wave-26)/10);
+  const bossWave=wave%10===0;
   const massWave=!bossWave&&(wave%3===0||wave%7===0);
   const earlyPool=["終盤圧迫構築1","終盤弾幕構築1","終盤護衛構築1","終盤決戦構築1","終盤混成構築1","終盤総合構築1"];
   const latePool=["終盤圧迫構築1","終盤弾幕構築1","終盤護衛構築1","終盤決戦構築1","終盤混成構築1","終盤総合構築1","突破阻止構築0","プレイヤーキラー1","プレイヤーキラー2","エリート混成構築1","エリート強襲構築1"];
@@ -458,9 +458,6 @@ function buildEndlessWaveConfig(wave){
   if(bossWave){
     const bossScale=Math.min(2.2,1+cycle*.12);
     const supportScale=Math.min(1.8,1+cycle*.08);
-    const supportPool=wave<40?earlyPool:latePool;
-    const support1=supportPool[(cycle*2)%supportPool.length];
-    const support2=supportPool[(cycle*2+3)%supportPool.length];
     const makeBoss=(name,suffix)=>{
       const base=COMPOSITIONS[name];
       const generatedName="ENDLESS_"+wave+"_"+suffix;
@@ -506,8 +503,9 @@ function calculateDifficultyScore(report,baseline){
   return Math.pow(hpRatio,.30)*Math.pow(attackRatio,.25)*Math.pow(pressureRatio,.30)*Math.pow(countRatio,.15);
 }
 
-function buildWaveBalanceDiagnostics(playerGrowth=1){
-  const reports=WAVE_DATA.map(w=>getWaveBalanceReport(w.wave,playerGrowth)).filter(Boolean);
+function buildWaveBalanceDiagnostics(maxWave=25,playerGrowth=1){
+  if(arguments.length===1&&maxWave<=10){playerGrowth=maxWave;maxWave=25;}
+  const reports=Array.from({length:Math.max(1,Math.floor(maxWave))},(_,i)=>getWaveBalanceReport(i+1,playerGrowth)).filter(Boolean);
   const normalReports=reports.filter(r=>r.kind!=="boss");
   const baseline=normalReports[0];
   const endpoint=normalReports[normalReports.length-1];
@@ -569,8 +567,9 @@ function buildWaveBalanceDiagnostics(playerGrowth=1){
   });
 }
 
-function buildWaveBalanceSummary(playerGrowth=1){
-  return buildWaveBalanceDiagnostics(playerGrowth).map(r=>({
+function buildWaveBalanceSummary(maxWave=25,playerGrowth=1){
+  if(arguments.length===1&&maxWave<=10){playerGrowth=maxWave;maxWave=25;}
+  return buildWaveBalanceDiagnostics(maxWave,playerGrowth).map(r=>({
     wave:r.wave,kind:r.kind,enemies:r.totalEnemies,
     totalHp:Math.round(r.totalHp*10)/10,
     totalAttack:Math.round(r.totalAttack*10)/10,
@@ -588,8 +587,9 @@ function buildWaveBalanceSummary(playerGrowth=1){
   }));
 }
 
-function formatWaveBalanceReport(playerGrowth=1){
-  const rows=buildWaveBalanceSummary(playerGrowth);
+function formatWaveBalanceReport(maxWave=25,playerGrowth=1){
+  if(arguments.length===1&&maxWave<=10){playerGrowth=maxWave;maxWave=25;}
+  const rows=buildWaveBalanceSummary(maxWave,playerGrowth);
   const header="WAVE | TYPE | ENEMIES | TOTAL HP | TOTAL ATK | ATK PRESSURE | ACTIVE PRESSURE | HP x | ATK x | PRESSURE x | DIFF x | STATUS | WARNINGS";
   const lines=rows.map(r=>[
     String(r.wave).padStart(2,"0"),String(r.kind).padEnd(6," "),String(r.enemies).padStart(3," "),
@@ -667,7 +667,9 @@ function clampAttackIntervalSeconds(frames){
 }
 
 function getWaveBalanceReport(wave,playerGrowth=1){
-  const w=WAVE_DATA.find(x=>x.wave===wave);
+  const w=wave<=WAVE_DATA.length
+    ? WAVE_DATA.find(x=>x.wave===wave)
+    : buildEndlessWaveConfig(wave);
   if(!w)return null;
 
   const buildCompositionReport=(compositionNames)=>{
@@ -689,9 +691,9 @@ function getWaveBalanceReport(wave,playerGrowth=1){
       totalAttack+=row.totalAttack;
       totalAttackPressure+=row.totalAttackPressure;
     }
-    const maxActive=compositionNames.some(name=>WAVE_DATA.find(x=>x.wave===wave)?.kind==="mass")
-      ? (WAVE_DATA.find(x=>x.wave===wave)?.maxSimultaneous?.[0]??30)
-      : (WAVE_DATA.find(x=>x.wave===wave)?.maxSimultaneous?.[1]??5);
+    const maxActive=w.kind==="mass"
+      ? (w.maxSimultaneous?.[0]??30)
+      : (w.maxSimultaneous?.[1]??5);
     const activeAttackPressure=totalEnemies>0?totalAttackPressure*Math.min(1,maxActive/totalEnemies):0;
     return {compositions:[...compositionNames],counts,enemies,totalEnemies,totalHp,totalAttack,totalAttackPressure,activeAttackPressure};
   };
