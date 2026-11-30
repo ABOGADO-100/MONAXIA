@@ -31,7 +31,7 @@
   <section id="controls" class="controls hidden" aria-label="Game controls">
     <div class="touch-left">
       <button id="barrierBtn" class="barrier-btn" type="button" data-i18n="controls.barrier">BARRIER</button>
-      <button id="useSubweaponBtn" class="subweapon-use-btn" type="button" data-i18n="controls.subweapon">SUB</button>
+      <button id="supportBtn" class="support-btn" type="button" data-i18n="controls.support">SUPPORT</button>
       <button id="movePadBtn" class="move-pad" type="button" aria-label="Move left or right">
         <span class="move-pad-half" data-direction="left">◀</span>
         <span class="move-pad-divider"></span>
@@ -63,11 +63,11 @@
       <div class="shop-columns">
         <section class="shop-section">
           <h3 data-i18n="shop.weapons">MAIN WEAPONS</h3>
-          <div id="shopWeaponList" class="shop-list"></div>
+          <div id="shopDefenseList" class="shop-list"></div>
         </section>
         <section class="shop-section">
           <h3 data-i18n="shop.subweapons">SUB-WEAPONS</h3>
-          <div id="shopSubweaponList" class="shop-list"></div>
+          <div id="shopSupportList" class="shop-list"></div>
         </section>
       </div>
       <p id="shopMessage" class="shop-message"></p>
@@ -131,7 +131,7 @@
     <div class="control-guide-grid">
       <div class="guide-item"><kbd>◀ / ▶</kbd><span data-i18n="settings.moveGuide">左側の長いボタンを左右半分で押し分けて移動</span></div>
       <div class="guide-item"><kbd>SHIELD</kbd><span data-i18n="settings.barrierGuide">左側のバリアボタンで展開</span></div>
-      <div class="guide-item"><kbd>SUB</kbd><span data-i18n="settings.subGuide">左側のサブウェポンボタンで使用</span></div>
+      <div class="guide-item"><kbd>SUPPORT</kbd><span data-i18n="settings.supportGuide">左側のサポートボタンで使用</span></div>
       <div class="guide-item"><kbd>FIRE</kbd><span data-i18n="settings.fireGuide">右側の攻撃ボタンを押し続けて射撃</span></div>
       <div class="guide-item"><kbd>DODGE</kbd><span data-i18n="settings.dodgeGuide">右側の回避ボタンで高速回避</span></div>
       <div class="guide-item"><kbd>AIM</kbd><span data-i18n="settings.aimGuide">ゲーム画面をドラッグして照準を調整</span></div>
