@@ -106,7 +106,8 @@ function fireHeroWeapon(){
   const w=activeWeapon();
   if(state.heroWeaponReload>0||state.heroWeaponCooldown>0)return;
   if(state.heroWeaponAmmo<=0){state.heroWeaponReload=weaponReloadSeconds(w);return}
-  const target=aimEnemy(w.range);if(!target)return;
+  const aimLength=Math.hypot(state.aim.x,state.aim.y)||1;
+  const aimX=state.aim.x/aimLength,aimY=state.aim.y/aimLength;
   state.heroWeaponAmmo--;
   state.heroWeaponCooldown=w.rate*(50/effectiveStat(state.playerStats.rate));
   const attackScale=effectiveStat(state.playerStats.attack)/20;
@@ -115,11 +116,11 @@ function fireHeroWeapon(){
   const baseSpread=w.spread*(1-clamp(accuracy/100,0,1));
   const pellets=w.pellets||1;
   for(let i=0;i<pellets;i++){
-    const angle=Math.atan2(target.y-PLAYER.y,target.x-PLAYER.x)+(Math.random()-.5)*baseSpread;
+    const angle=Math.atan2(aimY,aimX)+(Math.random()-.5)*baseSpread;
     let damage=w.damage*attackScale;
     const critical=Math.random()<state.abilities.critRate/100;
     if(critical)damage*=1+state.abilities.critDamage/100;
-    state.shots.push({x:PLAYER.x,y:PLAYER.y,target,damage,type:"hero",speed:w.bulletSpeed*bulletSpeedScale,dx:Math.cos(angle),dy:Math.sin(angle),penetration:state.abilities.penetration,hitTargets:[],critical});
+    state.shots.push({x:PLAYER.x,y:PLAYER.y,damage,type:"hero",speed:w.bulletSpeed*bulletSpeedScale,dx:Math.cos(angle),dy:Math.sin(angle),penetration:state.abilities.penetration,hitTargets:[],critical});
     state.particles.push({x:PLAYER.x+state.aim.x*8,y:PLAYER.y+state.aim.y*8,vx:state.aim.x*20,vy:state.aim.y*20,life:.08,muzzle:true});
   }
   if(state.heroWeaponAmmo<=0)state.heroWeaponReload=weaponReloadSeconds(w);
@@ -694,6 +695,13 @@ function draw(){
   for(let i=0;i<Math.min(4,incomingEnemies.length);i++){const yy=112+i*12;ctx.beginPath();ctx.moveTo(W-10,yy);ctx.lineTo(W-2,yy+4);ctx.lineTo(W-10,yy+8);ctx.strokeStyle="#d94b4b";ctx.lineWidth=2;ctx.stroke()}
   ctx.globalAlpha=.35;
   ctx.strokeStyle="#39a96b";ctx.lineWidth=1;
+  // Compact aim indicator: the same direction used by the hold-to-fire control.
+  if(state.running){
+    ctx.globalAlpha=.22;
+    ctx.strokeStyle="#dff4ff";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(PLAYER.x,PLAYER.y);ctx.lineTo(PLAYER.x+state.aim.x*58,PLAYER.y+state.aim.y*58);ctx.stroke();
+    ctx.globalAlpha=1;
+  }
   const scanY=((t*22)%H);ctx.beginPath();ctx.moveTo(0,scanY);ctx.lineTo(W,scanY);ctx.stroke();
   ctx.globalAlpha=1;
   const rearThreats=state.enemies.filter(e=>e.passedPlayer&&e.x<PLAYER.x);
@@ -886,7 +894,16 @@ function updateHUD(){$("gold").textContent=Math.floor(state.sp);$("hp").textCont
 function endGame(win){state.running=false;state.waveActive=false;$("upgradePanel").classList.add("hidden");$("gameOver").classList.add("hidden");if(window.MONAXIA_FEATURES?.result)window.MONAXIA_FEATURES.result(win?"clear":"defeat");}
 function point(ev){const r=canvas.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
 window.addEventListener("keydown",ev=>{if(ev.key==="ArrowLeft"||ev.key==="a")state.moveLeft=true;if(ev.key==="ArrowRight"||ev.key==="d")state.moveRight=true;});window.addEventListener("keyup",ev=>{if(ev.key==="ArrowLeft"||ev.key==="a")state.moveLeft=false;if(ev.key==="ArrowRight"||ev.key==="d")state.moveRight=false;});function pauseForFocusLoss(){if(!state.running)return;state.focusPaused=true;state.moveLeft=false;state.moveRight=false;state.firing=false;state.last=performance.now();}function resumeFromFocus(){if(!state.focusPaused)return;state.focusPaused=false;state.last=performance.now();flash("SYSTEM // RESUME");}window.addEventListener("blur",pauseForFocusLoss);window.addEventListener("focus",resumeFromFocus);document.addEventListener("visibilitychange",()=>document.hidden?pauseForFocusLoss():resumeFromFocus());
-canvas.addEventListener("contextmenu",ev=>ev.preventDefault());\ncanvas.addEventListener("selectstart",ev=>ev.preventDefault());\ndocument.addEventListener("selectstart",ev=>{if(ev.target instanceof Element && ev.target.closest("#app"))ev.preventDefault();});\ncanvas.addEventListener("pointermove",ev=>{
+canvas.addEventListener("contextmenu",ev=>ev.preventDefault());\ncanvas.addEventListener("selectstart",ev=>ev.preventDefault());\ndocument.addEventListener("selectstart",ev=>{if(ev.target instanceof Element && ev.target.closest("#app"))ev.preventDefault();});\nfunction updateAimFromFireControl(ev){
+  const rect=$("fireBtn").getBoundingClientRect();
+  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+  let dx=ev.clientX-cx,dy=ev.clientY-cy;
+  const len=Math.hypot(dx,dy);
+  if(len<4)return;
+  state.aim={x:dx/len,y:dy/len};
+  state.facing=state.aim.x<0?-1:1;
+}
+canvas.addEventListener("pointermove",ev=>{
   if(!state.running)return;
   const p=point(ev),dx=p.x-PLAYER.x,dy=p.y-PLAYER.y,len=Math.hypot(dx,dy)||1;state.aim={x:dx/len,y:dy/len};
 });
@@ -926,10 +943,23 @@ movePad.addEventListener("lostpointercapture",()=>{state.moveLeft=false;state.mo
 
 $("dodgeBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)dodge()});
 $("barrierBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)deployBarrier()});
-$("fireBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)state.firing=true});
-$("fireBtn").addEventListener("pointerup",()=>state.firing=false);
-$("fireBtn").addEventListener("pointercancel",()=>state.firing=false);
-$("fireBtn").addEventListener("pointerleave",()=>state.firing=false);
+$("fireBtn").addEventListener("pointerdown",ev=>{
+  ev.preventDefault();
+  if(!state.running)return;
+  updateAimFromFireControl(ev);
+  state.firing=true;
+  ev.currentTarget.setPointerCapture?.(ev.pointerId);
+});
+$("fireBtn").addEventListener("pointermove",ev=>{
+  if(state.firing)updateAimFromFireControl(ev);
+});
+$("fireBtn").addEventListener("pointerup",ev=>{
+  ev.preventDefault();
+  state.firing=false;
+  if(ev.currentTarget.hasPointerCapture?.(ev.pointerId))ev.currentTarget.releasePointerCapture(ev.pointerId);
+});
+$("fireBtn").addEventListener("pointercancel",ev=>{ev.preventDefault();state.firing=false});
+$("fireBtn").addEventListener("lostpointercapture",()=>{state.firing=false});
 document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>reset(b.dataset.mode)));
 document.querySelectorAll("[data-template]").forEach(b=>b.addEventListener("click",()=>{selectedBuild=b.dataset.template;document.querySelectorAll("[data-template]").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");}));
 function renderStats(){const rows=$("statRows");if(!rows)return;rows.innerHTML="";for(const key of STAT_KEYS){const row=document.createElement("div");row.className="stat-row";row.innerHTML="<span>"+STAT_LABELS[key]+"</span><b>"+formatStat(key)+"</b><span class=\"growth\">×"+statRatio(key).toFixed(2)+"</span>";rows.appendChild(row)}}
