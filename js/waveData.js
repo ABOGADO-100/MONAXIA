@@ -597,7 +597,8 @@ function getEnemyWaveStats(type,wave,playerGrowth=1){
   const attackIntervalSeconds=clampAttackIntervalSeconds(d.attackInterval);
   const basicAttackPressure=d.damageType==="self"?attack:attack/attackIntervalSeconds;
   const specialPressure=getEnemySpecialPressure(type,attack);
-  const attackPressure=basicAttackPressure+specialPressure;
+  // Specials are burst threats, not continuous DPS; weight them below basic attacks for sustained-pressure diagnostics.
+  const attackPressure=basicAttackPressure+specialPressure*.35;
   return {type,wave,hp,attack,defense,attackInterval:d.attackInterval,attackIntervalSeconds,basicAttackPressure,specialPressure,attackPressure};
 }
 
