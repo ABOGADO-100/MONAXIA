@@ -1,0 +1,74 @@
+(()=>{"use strict";
+const CONFIG=window.MONAXIA_LEADERBOARD_CONFIG||{enabled:false,endpoint:"",limit:20};
+const KEY="monaxia.leaderboard.name.v1";
+const $=id=>document.getElementById(id);
+const t=k=>window.MONAXIA_I18N?.t(k)||k;
+let lastResult=null;
+
+function normalizeName(value){
+  return String(value||"").trim().replace(/[<>]/g,"").slice(0,16);
+}
+function enabled(){return !!(CONFIG.enabled&&CONFIG.endpoint)}
+function setStatus(message,error=false){
+  const el=$("leaderboardStatus");if(!el)return;
+  el.textContent=message;el.classList.toggle("error",!!error);
+}
+function renderRows(rows){
+  const body=$("leaderboardRows");if(!body)return;
+  if(!rows.length){body.innerHTML="<div class='leaderboard-empty'>"+t("leaderboard.empty")+"</div>";return}
+  body.innerHTML=rows.map((r,i)=>{
+    const name=normalizeName(r.name)||"ANONYMOUS";
+    const wave=Math.max(0,Number(r.wave)||0);
+    return "<div class='leaderboard-row'><span>"+(i+1)+"</span><b>"+name+"</b><strong>"+wave+"</strong></div>";
+  }).join("");
+}
+async function fetchScores(){
+  if(!enabled()){renderRows([]);setStatus(t("leaderboard.unavailable"),true);return}
+  setStatus(t("leaderboard.loading"));
+  try{
+    const url=new URL(CONFIG.endpoint,window.location.href);
+    url.searchParams.set("limit",String(CONFIG.limit||20));
+    const res=await fetch(url.toString(),{headers:{Accept:"application/json"}});
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    const data=await res.json();
+    renderRows(Array.isArray(data)?data:(data.scores||[]));
+    setStatus(t("leaderboard.ready"));
+  }catch(e){console.warn("MONAXIA leaderboard fetch failed",e);renderRows([]);setStatus(t("leaderboard.networkError"),true)}
+}
+async function submit(){
+  if(!lastResult||!enabled())return;
+  const input=$("leaderboardName");
+  const name=normalizeName(input?.value)||"ANONYMOUS";
+  if(input)input.value=name;
+  localStorage.setItem(KEY,name);
+  setStatus(t("leaderboard.submitting"));
+  try{
+    const payload={name,wave:Math.max(0,Number(lastResult.wave)||0),mode:lastResult.mode||"endless",build:lastResult.build||"standard",version:"1"};
+    const res=await fetch(CONFIG.endpoint,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)});
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    setStatus(t("leaderboard.submitted"));
+    await fetchScores();
+  }catch(e){console.warn("MONAXIA leaderboard submit failed",e);setStatus(t("leaderboard.submitError"),true)}
+}
+function open(){
+  $("leaderboardPanel")?.classList.remove("hidden");
+  const input=$("leaderboardName");
+  if(input&&!input.value)input.value=localStorage.getItem(KEY)||"";
+  fetchScores();
+}
+function close(){$("leaderboardPanel")?.classList.add("hidden")}
+function onResult(result){
+  lastResult=result;
+  const input=$("leaderboardName");
+  if(input&&!input.value)input.value=localStorage.getItem(KEY)||"";
+}
+function init(){
+  $("leaderboardBtn")?.addEventListener("click",open);
+  $("leaderboardClose")?.addEventListener("click",close);
+  $("leaderboardRefresh")?.addEventListener("click",fetchScores);
+  $("leaderboardSubmit")?.addEventListener("click",submit);
+  $("leaderboardName")?.addEventListener("keydown",e=>{if(e.key==="Enter")submit()});
+  window.MONAXIA_LEADERBOARD={open,close,onResult,fetchScores,submit,enabled};
+}
+document.addEventListener("DOMContentLoaded",init);
+})();
