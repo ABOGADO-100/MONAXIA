@@ -79,7 +79,7 @@ if(!raw.length)return[];let total=raw.reduce((sum,e)=>sum+e.delay,0);const scale
 function beginPhase(){state.phaseQueue=buildPhaseQueue(state.waveConfig,state.phaseIndex);state.phaseElapsed=0}
 function startWave(){if(state.waveActive||!state.running||!$("upgradePanel").classList.contains("hidden"))return;if(state.mode==="story"&&state.wave>=5){endGame(true);return}state.wave++;state.weaponPurchasedThisWave=false;state.waveConfig=chooseWaveConfig(state.wave);if(state.waveConfig&&state.waveConfig.bossRandom)state.waveConfig.compositions=[state.waveConfig.compositions[Math.floor(Math.random()*state.waveConfig.compositions.length)]];state.maxSimultaneous=state.waveConfig?(Array.isArray(state.waveConfig.maxSimultaneous)?Math.floor(randBetween(state.waveConfig.maxSimultaneous[0],state.waveConfig.maxSimultaneous[1]+1)):state.waveConfig.maxSimultaneous):5;state.phaseIndex=0;state.waveActive=true;state.phaseQueue=[];beginPhase();flash("WAVE "+state.wave+" // INCOMING");updateHUD()}
 function enemyWaveGrowth(d,key,wave){const curve=d?.growthCurve?.[key];if(curve&&window.MONAXIA_WAVES?.growthCurveValue)return window.MONAXIA_WAVES.growthCurveValue(curve,wave);if(key==="defense")return Math.max(0,wave-1)*.2;return wave;}
-function spawnEnemy(type){const d=window.MONAXIA_WAVES.ENEMY_TYPES[type]||window.MONAXIA_WAVES.ENEMY_TYPES.ground;const growth=enemyGrowthCorrection();const hp=d.hp*enemyWaveGrowth(d,"hp",state.wave)*growth*(d.growth?.hp??1);const defense=d.defense+enemyWaveGrowth(d,"defense",state.wave)*(d.growth?.defense??1);state.enemies.push({x:path[0].x,y:path[0].y,seg:0,speed:d.speed,hp,maxHp:hp,r:d.radius??(type.startsWith("boss")?12:(type.startsWith("elite")?8:5)),reward:d.reward,attack:d.attack*enemyWaveGrowth(d,"attack",state.wave)*growth*(d.growth?.attack??1),type,defense,armored:d.armored??(type==="heavy"||type.startsWith("boss")),range:d.range||0,attackSpeed:d.attackSpeed||0,fireInterval:d.fireInterval||0,bulletSpeed:d.bulletSpeed||0,stunResistance:d.stunResistance||0,damageType:d.damageType||"shooting",attackCooldown:randBetween(enemyAttackInterval({type})*.8,enemyAttackInterval({type})*1.2),specialCooldown:enemySpecialInterval({type}),attackPattern:0,phaseTriggered:false,chargeTriggered:false,passedPlayer:false,selfDestructTimer:null,selfDestructRadius:d.selfDestruct?.radius||0,selfDestructWarning:d.selfDestruct?.warning||0,selfDestructDamage:d.selfDestruct?.damage||d.attack} )}
+function spawnEnemy(type){const d=window.MONAXIA_WAVES.ENEMY_TYPES[type]||window.MONAXIA_WAVES.ENEMY_TYPES.ground;const growth=enemyGrowthCorrection();const hp=d.hp*enemyWaveGrowth(d,"hp",state.wave)*growth*(d.growth?.hp??1);const defense=d.defense+enemyWaveGrowth(d,"defense",state.wave)*(d.growth?.defense??1);state.enemies.push({x:path[0].x,y:path[0].y,seg:0,speed:d.speed,hp,maxHp:hp,r:d.radius??(type.startsWith("boss")?12:(type.startsWith("elite")?8:5)),reward:d.reward,attack:d.attack*enemyWaveGrowth(d,"attack",state.wave)*growth*(d.growth?.attack??1),type,defense,armored:d.armored??(type==="heavy"||type.startsWith("boss")),range:d.range||0,attackSpeed:d.attackSpeed||0,fireInterval:d.fireInterval||0,bulletSpeed:d.bulletSpeed||0,stunResistance:d.stunResistance||0,damageType:d.damageType||"shooting",attackCooldown:randBetween(enemyAttackInterval({type})*.8,enemyAttackInterval({type})*1.2),specialCooldown:enemySpecialInterval({type}),attackPattern:0,phaseTriggered:false,chargeTriggered:false,attackWindup:0,attackWindupType:null,attackWindupAngle:0,attackWindupRange:0,attackWindupDamage:0,attackWindupKind:"ranged",passedPlayer:false,selfDestructTimer:null,selfDestructRadius:d.selfDestruct?.radius||0,selfDestructWarning:d.selfDestruct?.warning||0,selfDestructDamage:d.selfDestruct?.damage||d.attack} )}
 function advanceEnemy(e,dt){path[path.length-1].x=Math.max(12,PLAYER.x-60);path[path.length-1].y=PLAYER.y;let remain=e.speed*dt;while(remain>0&&e.seg<path.length-1){const a=path[e.seg],b=path[e.seg+1],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),current=Math.hypot(e.x-a.x,e.y-a.y),need=len-current,step=Math.min(remain,need);e.x+=dx/len*step;e.y+=dy/len*step;remain-=step;if(step>=need-.001){e.seg++;if(e.seg>=path.length-1){e.x=b.x;e.y=b.y;return true}}}return false}
 function distanceToPath(x,y){let best=999;for(let i=0;i<path.length-1;i++){const a=path[i],b=path[i+1],dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy,t=clamp(((x-a.x)*dx+(y-a.y)*dy)/l2,0,1);best=Math.min(best,Math.hypot(x-(a.x+t*dx),y-(a.y+t*dy)))}return best}
 function heroMagazineCapacity(){return activeWeapon().mag+MOD_VALUES.magazine[modLevels.magazine||0]}
@@ -296,6 +296,18 @@ function bossSpecial(e){
 function updateEnemyAttacks(dt){
   for(const e of state.enemies){
     const dist=Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y);
+    if(e.attackWindup>0){
+      e.attackWindup-=dt;
+      if(e.attackWindup<=0){
+        if(e.attackWindupType==="melee") enemyBasicAttack(e);
+        else {
+          const a=e.attackWindupAngle;
+          state.enemyProjectiles.push({x:e.x,y:e.y,dx:Math.cos(a),dy:Math.sin(a),speed:e.attackWindupSpeed??enemyProjectileSpeed(e),damage:e.attackWindupDamage||e.attack,type:e.type,kind:e.attackWindupKind||"ranged"});
+        }
+        e.attackWindupType=null;
+      }
+      continue
+    }
     if(e.specialCooldown!==undefined&&e.specialCooldown<90)e.specialCooldown=Math.max(0,e.specialCooldown-dt);
     if(e.dissipateTimer!==undefined){e.dissipateTimer-=dt;if(e.dissipateTimer<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);continue}}
     if(e.chargeWarning){e.chargeWarning-=dt;if(e.chargeWarning<=0){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x),charge=enemySpecialData(e)?.charge||{};e.chargeInvulnerable=true;e.chargeTimer=charge.duration??.65;e.chargeSpeed=charge.speed??520;e.chargeDamage=charge.damage??2;e.chargeDx=Math.cos(a);e.chargeDy=Math.sin(a);flash("SHOOTING BOSS // CHARGE");}continue}
@@ -424,7 +436,19 @@ function updateEnemyAttacks(dt){
       e.attackCooldown-=dt;
       if(e.attackCooldown<=0&&dist<=e.range+30){
         if(e.type==="eliteS"||e.type==="eliteM")eliteAttack(e);
-        else if(e.type==="heavy"&&e.hp<e.maxHp*.5){}else enemyBasicAttack(e);
+        else if(e.type==="heavy"&&e.hp<e.maxHp*.5){}
+        else {
+          const basic=window.MONAXIA_WAVES?.ENEMY_TYPES?.[e.type]?.basicAttack;
+          const isMelee=basic?.type==="melee";
+          e.attackWindupType=isMelee?"melee":"ranged";
+          e.attackWindup=isMelee?.12:.18;
+          e.attackWindupAngle=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
+          e.attackWindupRange=basic?.range??e.range;
+          e.attackWindupDamage=e.attack*(basic?.damage??1);
+          e.attackWindupSpeed=basic?.speed??enemyProjectileSpeed(e);
+          e.attackWindupKind=basic?.kind||"ranged";
+          flash(isMelee?"ENEMY // MELEE WARNING":"ENEMY // FIRE WARNING");
+        }
         e.attackCooldown=randBetween(enemyAttackInterval(e)*.85,enemyAttackInterval(e)*1.15);
       }
     }
@@ -662,6 +686,19 @@ function drawBase(x,y){
 function drawEnemy(e){
   const t=performance.now(),pulse=.5+.5*Math.sin(t/120+(e.x+e.y)*.03);
   if(e.selfDestructTimer!==null&&e.selfDestructTimer!==undefined){ctx.save();ctx.globalAlpha=.25+.35*pulse;ctx.strokeStyle="#d94b4b";ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,e.selfDestructRadius,0,Math.PI*2);ctx.stroke();ctx.restore();}
+  if(e.attackWindup>0){
+    const a=e.attackWindupAngle||Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
+    const pulse=.35+.3*Math.sin(t/45);
+    ctx.save();ctx.globalAlpha=pulse;ctx.strokeStyle=e.attackWindupType==="melee"?"#d94b4b":"#f0c84b";ctx.lineWidth=e.attackWindupType==="melee"?3:2;
+    if(e.attackWindupType==="melee"){
+      const r=e.attackWindupRange||e.range||40;
+      ctx.beginPath();ctx.arc(e.x,e.y,r,a-.55,a+.55);ctx.stroke();
+    }else{
+      const len=Math.min(700,e.attackWindupRange||e.range||180);
+      ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*len,e.y+Math.sin(a)*len);ctx.stroke();
+    }
+    ctx.restore();
+  }
   if(e.beamWarning){const a=e.beamAngle||0;ctx.save();ctx.globalAlpha=.25+.2*pulse;ctx.strokeStyle="#39a96b";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*700,e.y+Math.sin(a)*700);ctx.stroke();ctx.restore();}
   if(e.swordWarning||e.thrustWarning||e.chargeWarning>0){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);const len=e.chargeWarning>0?520:(e.thrustWarning?180:48);ctx.save();ctx.globalAlpha=.3+.25*pulse;ctx.strokeStyle="#d94b4b";ctx.lineWidth=e.chargeWarning>0?4:3;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*len,e.y+Math.sin(a)*len);ctx.stroke();ctx.restore();}
   if(e.dissipateTimer!==undefined){ctx.save();ctx.globalAlpha=clamp(e.dissipateTimer/1.2,0,1);ctx.strokeStyle="#6f8798";ctx.setLineDash([3,3]);ctx.strokeRect(e.x-9,e.y-9,18,18);ctx.restore();}
