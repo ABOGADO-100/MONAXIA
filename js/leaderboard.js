@@ -1,5 +1,6 @@
 (()=>{"use strict";
-const CONFIG=window.MONAXIA_LEADERBOARD_CONFIG||{enabled:false,endpoint:"",limit:20};
+const CONFIG=window.MONAXIA_LEADERBOARD_CONFIG||{enabled:false,endpoint:"",limit:100};
+const state={rows:[],rank:null};
 const KEY="monaxia.leaderboard.name.v1";
 const $=id=>document.getElementById(id);
 const t=k=>window.MONAXIA_I18N?.t(k)||k;
@@ -13,6 +14,7 @@ function setStatus(message,error=false){
   const el=$("leaderboardStatus");if(!el)return;
   el.textContent=message;el.classList.toggle("error",!!error);
 }
+function renderMyRank(rank){const el=$("leaderboardMyRank");if(!el)return;el.textContent=rank?`${t("leaderboard.myRank")}: #${rank}`:t("leaderboard.myRankUnavailable")}
 function renderRows(rows){
   const body=$("leaderboardRows");if(!body)return;
   if(!rows.length){body.innerHTML="<div class='leaderboard-empty'>"+t("leaderboard.empty")+"</div>";return}
@@ -27,11 +29,15 @@ async function fetchScores(){
   setStatus(t("leaderboard.loading"));
   try{
     const url=new URL(CONFIG.endpoint,window.location.href);
-    url.searchParams.set("limit",String(CONFIG.limit||20));
+    url.searchParams.set("limit","100");
+    const playerName=normalizeName(localStorage.getItem(KEY)||"");
+    if(playerName)url.searchParams.set("name",playerName);
     const res=await fetch(url.toString(),{headers:{Accept:"application/json"}});
     if(!res.ok)throw new Error("HTTP "+res.status);
     const data=await res.json();
-    renderRows(Array.isArray(data)?data:(data.scores||[]));
+    const scores=Array.isArray(data)?data:(data.scores||[]);
+    state.rows=scores;state.rank=Number.isInteger(data.rank)?data.rank:null;
+    renderRows(scores);renderMyRank(state.rank);
     setStatus(t("leaderboard.ready"));
   }catch(e){console.warn("MONAXIA leaderboard fetch failed",e);renderRows([]);setStatus(t("leaderboard.networkError"),true)}
 }
