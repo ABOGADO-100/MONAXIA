@@ -439,15 +439,17 @@ function updateEnemyAttacks(dt){
         else if(e.type==="heavy"&&e.hp<e.maxHp*.5){}
         else {
           const basic=window.MONAXIA_WAVES?.ENEMY_TYPES?.[e.type]?.basicAttack;
-          const isMelee=basic?.type==="melee";
-          e.attackWindupType=isMelee?"melee":"ranged";
-          e.attackWindup=isMelee?.12:.18;
-          e.attackWindupAngle=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
-          e.attackWindupRange=basic?.range??e.range;
-          e.attackWindupDamage=e.attack*(basic?.damage??1);
-          e.attackWindupSpeed=basic?.speed??enemyProjectileSpeed(e);
-          e.attackWindupKind=basic?.kind||"ranged";
-          flash(isMelee?"ENEMY // MELEE WARNING":"ENEMY // FIRE WARNING");
+          if(basic?.type==="melee"||basic?.type==="projectile"){
+            const isMelee=basic.type==="melee";
+            e.attackWindupType=isMelee?"melee":"ranged";
+            e.attackWindup=isMelee?.12:.18;
+            e.attackWindupAngle=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
+            e.attackWindupRange=basic.range??e.range;
+            e.attackWindupDamage=e.attack*(basic.damage??1);
+            e.attackWindupSpeed=basic.speed??enemyProjectileSpeed(e);
+            e.attackWindupKind=basic.kind||"ranged";
+            flash(isMelee?"ENEMY // MELEE WARNING":"ENEMY // FIRE WARNING");
+          }
         }
         e.attackCooldown=randBetween(enemyAttackInterval(e)*.85,enemyAttackInterval(e)*1.15);
       }
