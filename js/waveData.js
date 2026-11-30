@@ -249,6 +249,27 @@ const COMPOSITIONS = {
       [{enemy:"slow",count:1},{enemy:"air",count:2},{enemy:"fast",count:1}]
     ]
   },
+  "終盤入口防空構築1": {
+    firstWave:16,
+    phases:[
+      [{enemy:"air",count:5},{enemy:"ground",count:3},{enemy:"slow",count:1}],
+      [{enemy:"air",count:2},{enemy:"fast",count:1}]
+    ]
+  },
+  "終盤入口総合構築1": {
+    firstWave:17,
+    phases:[
+      [{enemy:"slow",count:1},{enemy:"medium",count:2},{enemy:"air",count:3},{enemy:"fast",count:3}],
+      [{enemy:"heavy",count:1},{enemy:"air",count:2},{enemy:"fast",count:1}]
+    ]
+  },
+  "エリート前哨構築1": {
+    firstWave:19,
+    phases:[
+      [{enemy:"heavy",count:1},{enemy:"large",count:2},{enemy:"fast",count:3}],
+      [{enemy:"slow",count:2},{enemy:"medium",count:2},{enemy:"fast",count:4}]
+    ]
+  },
   "プレイヤーキラー3": {
     firstWave:11,
     phases:[
@@ -372,10 +393,10 @@ const WAVE_DATA = [
   {wave:13,kind:"mass",compositions:["重装護衛構築1","防空突破構築1"]},
   {wave:14,kind:"normal",compositions:["中盤鈍足構築1"]},
   {wave:15,kind:"mass",compositions:["プレイヤーキラー3"]},
-  {wave:16,kind:"normal",compositions:["終盤防空突破構築1"]},
-  {wave:17,kind:"normal",compositions:["総合混成構築0"]},
+  {wave:16,kind:"normal",compositions:["終盤入口防空構築1"]},
+  {wave:17,kind:"normal",compositions:["終盤入口総合構築1"]},
   {wave:18,kind:"mass",compositions:["エリート護衛構築1","弾幕構築1"]},
-  {wave:19,kind:"normal",compositions:["突破阻止構築0"]},
+  {wave:19,kind:"normal",compositions:["エリート前哨構築1"]},
   {wave:20,kind:"normal",compositions:["エリート強襲構築1"]},
   {wave:21,kind:"mass",compositions:["終盤弾幕構築1"]},
   {wave:22,kind:"normal",compositions:["終盤総合構築1"]},
