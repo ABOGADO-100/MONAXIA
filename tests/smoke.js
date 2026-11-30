@@ -1,36 +1,37 @@
-const { chromium } = require("playwright");
+const { chromium, devices } = require("playwright");
 
-(async () => {
-  const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  const errors = [];
-
-  page.on("pageerror", error => errors.push("pageerror: " + error.message));
-  page.on("console", message => {
-    if (message.type() === "error") errors.push("console: " + message.text());
-  });
-
+async function runModeTest(page, mode) {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
-
-  await page.locator('[data-mode="endless"]').click();
+  await page.locator(`[data-mode="${mode}"]`).click();
   await page.waitForTimeout(100);
 
-  const endlessState = await page.evaluate(() => ({
+  const state = await page.evaluate(() => ({
     running: window.MONAXIA_API?.state?.running,
     mode: window.MONAXIA_API?.state?.mode,
     menuHidden: document.getElementById("menu")?.classList.contains("hidden"),
     controlsVisible: !document.getElementById("controls")?.classList.contains("hidden")
   }));
 
-  if (!endlessState.running || endlessState.mode !== "endless" ||
-      !endlessState.menuHidden || !endlessState.controlsVisible) {
-    throw new Error("ENDLESS MODE did not start correctly: " + JSON.stringify(endlessState));
+  if (!state.running || state.mode !== mode || !state.menuHidden || !state.controlsVisible) {
+    throw new Error(`${mode} did not start correctly: ${JSON.stringify(state)}`);
   }
+}
 
-  await page.locator("#waveBtn").click();
-  await page.waitForTimeout(100);
+(async () => {
+  const browser = await chromium.launch({ headless: true });
 
-  const waveState = await page.evaluate(() => ({
+  const desktop = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const desktopErrors = [];
+  desktop.on("pageerror", error => desktopErrors.push("pageerror: " + error.message));
+  desktop.on("console", message => {
+    if (message.type() === "error") desktopErrors.push("console: " + message.text());
+  });
+
+  await runModeTest(desktop, "endless");
+  await desktop.locator("#waveBtn").click();
+  await desktop.waitForTimeout(100);
+
+  const waveState = await desktop.evaluate(() => ({
     wave: window.MONAXIA_API?.state?.wave,
     waveActive: window.MONAXIA_API?.state?.waveActive
   }));
@@ -39,26 +40,48 @@ const { chromium } = require("playwright");
     throw new Error("START WAVE did not start wave 1: " + JSON.stringify(waveState));
   }
 
-  await page.locator("#menuBtn").click();
-  await page.waitForTimeout(50);
-  await page.locator('[data-mode="story"]').click();
-  await page.waitForTimeout(100);
+  await runModeTest(desktop, "story");
+  const storyVisible = await desktop.locator("#storyPanel").isVisible();
+  if (!storyVisible) throw new Error("STORY MODE panel is not visible.");
 
-  const storyState = await page.evaluate(() => ({
-    running: window.MONAXIA_API?.state?.running,
-    mode: window.MONAXIA_API?.state?.mode,
-    storyVisible: !document.getElementById("storyPanel")?.classList.contains("hidden")
+  if (desktopErrors.length) {
+    throw new Error("Desktop browser errors detected:\n" + desktopErrors.join("\n"));
+  }
+
+  const mobile = await browser.newPage({
+    ...devices["iPhone 13"],
+    isMobile: true,
+    hasTouch: true
+  });
+  const mobileErrors = [];
+  mobile.on("pageerror", error => mobileErrors.push("pageerror: " + error.message));
+  mobile.on("console", message => {
+    if (message.type() === "error") mobileErrors.push("console: " + message.text());
+  });
+
+  await runModeTest(mobile, "endless");
+  await mobile.locator("#waveBtn").tap();
+  await mobile.waitForTimeout(100);
+
+  const mobileWaveState = await mobile.evaluate(() => ({
+    wave: window.MONAXIA_API?.state?.wave,
+    waveActive: window.MONAXIA_API?.state?.waveActive
   }));
 
-  if (!storyState.running || storyState.mode !== "story" || !storyState.storyVisible) {
-    throw new Error("STORY MODE did not start correctly: " + JSON.stringify(storyState));
+  if (mobileWaveState.wave !== 1 || !mobileWaveState.waveActive) {
+    throw new Error("Mobile START WAVE did not start wave 1: " + JSON.stringify(mobileWaveState));
   }
 
-  if (errors.length) {
-    throw new Error("Browser errors detected:\n" + errors.join("\n"));
+  await runModeTest(mobile, "story");
+  if (!(await mobile.locator("#storyPanel").isVisible())) {
+    throw new Error("Mobile STORY MODE panel is not visible.");
   }
 
-  console.log("MONAXIA smoke test passed.");
+  if (mobileErrors.length) {
+    throw new Error("Mobile browser errors detected:\n" + mobileErrors.join("\n"));
+  }
+
+  console.log("MONAXIA desktop + mobile smoke test passed.");
   await browser.close();
 })().catch(error => {
   console.error(error.stack || error);
