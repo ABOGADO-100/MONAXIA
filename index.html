@@ -14,9 +14,9 @@
 <header class="hud">
   <div class="brand"><span class="brand-mark">M</span><span>MONAXIA</span><small>NX-01 / ENHANCED HUMAN</small></div>
   <div class="stats">
-    <span>SP <b id="gold">200</b></span>
-    <span>HP <b id="hp">100</b></span>
-    <span>WAVE <b id="wave">0</b></span>
+    <span><span data-i18n="hud.sp">SP</span> <b id="gold">200</b></span>
+    <span><span data-i18n="hud.hp">HP</span> <b id="hp">100</b></span>
+    <span><span data-i18n="hud.wave">WAVE</span> <b id="wave">0</b></span>
     <button id="settingsBtn" type="button" data-i18n="settings.title">SETTINGS</button>
   </div>
 </header>
@@ -50,7 +50,7 @@
 </section>
 
 <section id="controls" class="controls hidden">
-  <div class="combat-hint">照準：画面をドラッグ　｜　射撃：タップ＆ホールド</div>
+  <div class="combat-hint" data-i18n="controls.hint">照準：画面をドラッグ　｜　射撃：タップ＆ホールド</div>
   <div class="weapon-buttons">
     <button class="tower-btn weapon-btn" data-weapon="assault">ASSAULT RIFLE<br><small>800 SP</small></button>
     <button class="tower-btn weapon-btn" data-weapon="smg">SMG<br><small>700 SP</small></button>
@@ -60,26 +60,26 @@
   <div class="hero-status">
     <span>MONAXIA</span>
     <b id="enhanceLevel">ASSAULT RIFLE</b>
-    <button id="statBtn" type="button">STATS</button>
+    <button id="statBtn" type="button" data-i18n="controls.stats">STATS</button>
   </div>
   <div class="subweapon-buttons">
     <button data-subweapon="rocket">MLRS<br><small>4000 SP / 5W</small></button>
     <button data-subweapon="pile">PILE<br><small>3500 SP / 5W</small></button>
     <button data-subweapon="beam">BEAM<br><small>5000 SP / 5W</small></button>
   </div>
-  <button id="waveBtn" class="wave-btn">START WAVE</button>
-  <button id="fireBtn" class="fire-btn" type="button">FIRE</button>
-  <button id="useSubweaponBtn" class="subweapon-use-btn" type="button">USE<br>SUBWEAPON</button>
+  <button id="waveBtn" class="wave-btn" data-i18n="controls.startWave">START WAVE</button>
+  <button id="fireBtn" class="fire-btn" type="button" data-i18n="controls.fire">FIRE</button>
+  <button id="useSubweaponBtn" class="subweapon-use-btn" type="button" data-i18n="controls.subweapon">USE<br>SUBWEAPON</button>
 </section>
 
 <section id="storyPanel" class="story hidden">
   <div class="story-label" id="storyLabel">DAY 01</div>
   <div id="storyText"></div>
-  <button id="storyNext">CONTINUE</button>
+  <button id="storyNext" data-i18n="story.continue">CONTINUE</button>
 </section>
 
 <section id="statPanel" class="stat-panel hidden">
-  <div class="stat-head"><b>MONAXIA STATUS</b><button id="statClose" type="button">CLOSE</button></div>
+  <div class="stat-head"><b data-i18n="stats.title">MONAXIA STATUS</b><button id="statClose" type="button" data-i18n="common.close">CLOSE</button></div>
   <div id="statRows"></div>
 </section>
 <section id="settingsPanel" class="panel hidden">
@@ -102,8 +102,8 @@
 <section id="gameOver" class="panel hidden">
   <h2 id="resultTitle">SYSTEM FAILURE</h2>
   <p id="resultText"></p>
-  <button id="retryBtn">RETRY</button>
-  <button id="menuBtn">TITLE</button>
+  <button id="retryBtn" data-i18n="gameOver.retry">RETRY</button>
+  <button id="menuBtn" data-i18n="result.titleScreen">TITLE</button>
 </section>
 </main>
 <script src="js/waveData.js"></script>
