@@ -273,8 +273,8 @@ const COMPOSITIONS = {
   "終盤総合構築1": {
     firstWave:22,
     phases:[
-      [{enemy:"eliteS",count:1},{enemy:"heavy",count:1},{enemy:"large",count:1},{enemy:"fast",count:4},{enemy:"air",count:2}],
-      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"large",count:1},{enemy:"fast",count:2},{enemy:"air",count:2}]
+      [{enemy:"eliteS",count:1},{enemy:"large",count:1},{enemy:"fast",count:5},{enemy:"air",count:2}],
+      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"fast",count:3},{enemy:"air",count:2}]
     ]
   },
   "重装ボス構築1": {
