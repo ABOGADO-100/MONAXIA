@@ -81,6 +81,27 @@ const COMPOSITIONS = {
       [{enemy:"small",count:2},{enemy:"ground",count:2}]
     ]
   },
+  "チュートリアル自爆構築1": {
+    firstWave:2,
+    phases:[
+      [{enemy:"small",count:1},{enemy:"ground",count:1}],
+      [{enemy:"small",count:1},{enemy:"ground",count:1}]
+    ]
+  },
+  "チュートリアル射撃構築1": {
+    firstWave:3,
+    phases:[
+      [{enemy:"ground",count:3}],
+      [{enemy:"ground",count:3}]
+    ]
+  },
+  "チュートリアル混成構築1": {
+    firstWave:4,
+    phases:[
+      [{enemy:"small",count:1},{enemy:"ground",count:3}],
+      [{enemy:"ground",count:2},{enemy:"small",count:2}]
+    ]
+  },
   "射撃型構築0": {
     firstWave:3,
     phases:[
@@ -107,6 +128,13 @@ const COMPOSITIONS = {
     phases:[
       [{enemy:"air",count:8},{enemy:"ground",count:5}],
       [{enemy:"ground",count:4},{enemy:"air",count:6},{enemy:"small",count:10}]
+    ]
+  },
+  "序盤空爆構築1": {
+    firstWave:6,
+    phases:[
+      [{enemy:"air",count:7},{enemy:"ground",count:3}],
+      [{enemy:"air",count:7},{enemy:"small",count:6}]
     ]
   },
   "自爆包囲構築1": {
@@ -149,6 +177,13 @@ const COMPOSITIONS = {
     phases:[
       [{enemy:"small",count:25}],
       [{enemy:"small",count:25}]
+    ]
+  },
+  "処理速度試験・序盤1": {
+    firstWave:9,
+    phases:[
+      [{enemy:"small",count:18}],
+      [{enemy:"small",count:17}]
     ]
   },
   "近接型構築1": {
@@ -302,14 +337,14 @@ const COMPOSITIONS = {
 
 const WAVE_DATA = [
   {wave:1,kind:"normal",compositions:["自爆・小構築1"]},
-  {wave:2,kind:"normal",compositions:["自爆・小構築1"]},
-  {wave:3,kind:"normal",compositions:["射撃型構築0"]},
-  {wave:4,kind:"normal",compositions:["射撃・自爆混成1"]},
+  {wave:2,kind:"normal",compositions:["チュートリアル自爆構築1"]},
+  {wave:3,kind:"normal",compositions:["チュートリアル射撃構築1"]},
+  {wave:4,kind:"normal",compositions:["チュートリアル混成構築1"]},
   {wave:5,kind:"normal",compositions:["近接型構築0"]},
-  {wave:6,kind:"mass",compositions:["空爆構築1"]},
+  {wave:6,kind:"mass",compositions:["序盤空爆構築1"]},
   {wave:7,kind:"normal",compositions:["自爆包囲構築1"]},
   {wave:8,kind:"normal",compositions:["高速突破構築1","射撃型構築0"]},
-  {wave:9,kind:"mass",compositions:["処理速度試験1"]},
+  {wave:9,kind:"mass",compositions:["処理速度試験・序盤1"]},
   {wave:10,kind:"normal",compositions:["近接型構築1"]},
   {wave:11,kind:"normal",compositions:["突破阻止構築1"]},
   {wave:12,kind:"normal",compositions:["高速突破構築1","自爆包囲構築1"]},
