@@ -79,7 +79,7 @@ if(!raw.length)return[];let total=raw.reduce((sum,e)=>sum+e.delay,0);const scale
 function beginPhase(){state.phaseQueue=buildPhaseQueue(state.waveConfig,state.phaseIndex);state.phaseElapsed=0}
 function startWave(){if(state.waveActive||!state.running||!$("upgradePanel").classList.contains("hidden"))return;if(state.mode==="story"&&state.wave>=5){endGame(true);return}state.wave++;state.weaponPurchasedThisWave=false;state.waveConfig=chooseWaveConfig(state.wave);if(state.waveConfig&&state.waveConfig.bossRandom)state.waveConfig.compositions=[state.waveConfig.compositions[Math.floor(Math.random()*state.waveConfig.compositions.length)]];state.maxSimultaneous=state.waveConfig?(Array.isArray(state.waveConfig.maxSimultaneous)?Math.floor(randBetween(state.waveConfig.maxSimultaneous[0],state.waveConfig.maxSimultaneous[1]+1)):state.waveConfig.maxSimultaneous):5;state.phaseIndex=0;state.waveActive=true;state.phaseQueue=[];beginPhase();flash("WAVE "+state.wave+" // INCOMING");updateHUD()}
 function enemyWaveGrowth(d,key,wave){const curve=d?.growthCurve?.[key];if(curve&&window.MONAXIA_WAVES?.growthCurveValue)return window.MONAXIA_WAVES.growthCurveValue(curve,wave);if(key==="defense")return Math.max(0,wave-1)*.2;return wave;}
-function spawnEnemy(type){const d=window.MONAXIA_WAVES.ENEMY_TYPES[type]||window.MONAXIA_WAVES.ENEMY_TYPES.ground;const growth=enemyGrowthCorrection();const hp=d.hp*enemyWaveGrowth(d,"hp",state.wave)*growth*(d.growth?.hp??1);const defense=d.defense+enemyWaveGrowth(d,"defense",state.wave)*(d.growth?.defense??1);state.enemies.push({x:path[0].x,y:path[0].y,seg:0,speed:d.speed,hp,maxHp:hp,r:d.radius??(type.startsWith("boss")?12:(type.startsWith("elite")?8:5)),reward:d.reward,attack:d.attack*enemyWaveGrowth(d,"attack",state.wave)*growth*(d.growth?.attack??1),type,defense,armored:d.armored??(type==="heavy"||type.startsWith("boss")),range:d.range||0,attackSpeed:d.attackSpeed||0,fireInterval:d.fireInterval||0,bulletSpeed:d.bulletSpeed||0,stunResistance:d.stunResistance||0,damageType:d.damageType||"shooting",attackCooldown:randBetween(enemyAttackInterval({type})*.8,enemyAttackInterval({type})*1.2),specialCooldown:enemySpecialInterval({type}),attackPattern:0,phaseTriggered:false,chargeTriggered:false,attackWindup:0,attackWindupType:null,attackWindupAngle:0,attackWindupRange:0,attackWindupDamage:0,attackWindupKind:"ranged",passedPlayer:false,hitInvuln:0,selfDestructTimer:null,selfDestructRadius:d.selfDestruct?.radius||0,selfDestructWarning:d.selfDestruct?.warning||0,selfDestructDamage:d.selfDestruct?.damage||d.attack} )}
+function spawnEnemy(type){const d=window.MONAXIA_WAVES.ENEMY_TYPES[type]||window.MONAXIA_WAVES.ENEMY_TYPES.ground;const growth=enemyGrowthCorrection();const hp=d.hp*enemyWaveGrowth(d,"hp",state.wave)*growth*(d.growth?.hp??1);const defense=d.defense+enemyWaveGrowth(d,"defense",state.wave)*(d.growth?.defense??1);state.enemies.push({x:path[0].x,y:path[0].y,seg:0,speed:d.speed,hp,maxHp:hp,r:d.radius??(type.startsWith("boss")?12:(type.startsWith("elite")?8:5)),reward:d.reward,attack:d.attack*enemyWaveGrowth(d,"attack",state.wave)*growth*(d.growth?.attack??1),type,defense,armored:d.armored??(type==="heavy"||type.startsWith("boss")),range:d.range||0,attackSpeed:d.attackSpeed||0,fireInterval:d.fireInterval||0,bulletSpeed:d.bulletSpeed||0,stunResistance:d.stunResistance||0,damageType:d.damageType||"shooting",attackCooldown:randBetween(enemyAttackInterval({type})*.8,enemyAttackInterval({type})*1.2),specialCooldown:enemySpecialInterval({type}),attackPattern:0,phaseTriggered:false,chargeTriggered:false,attackWindup:0,attackWindupType:null,attackWindupAngle:0,attackWindupRange:0,attackWindupDamage:0,attackWindupKind:"ranged",attackState:"idle",chargePending:false,passedPlayer:false,hitInvuln:0,selfDestructTimer:null,selfDestructRadius:d.selfDestruct?.radius||0,selfDestructWarning:d.selfDestruct?.warning||0,selfDestructDamage:d.selfDestruct?.damage||d.attack} )}
 function advanceEnemy(e,dt){path[path.length-1].x=Math.max(12,PLAYER.x-60);path[path.length-1].y=PLAYER.y;let remain=e.speed*dt;while(remain>0&&e.seg<path.length-1){const a=path[e.seg],b=path[e.seg+1],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),current=Math.hypot(e.x-a.x,e.y-a.y),need=len-current,step=Math.min(remain,need);e.x+=dx/len*step;e.y+=dy/len*step;remain-=step;if(step>=need-.001){e.seg++;if(e.seg>=path.length-1){e.x=b.x;e.y=b.y;return true}}}return false}
 function distanceToPath(x,y){let best=999;for(let i=0;i<path.length-1;i++){const a=path[i],b=path[i+1],dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy,t=clamp(((x-a.x)*dx+(y-a.y)*dy)/l2,0,1);best=Math.min(best,Math.hypot(x-(a.x+t*dx),y-(a.y+t*dy)))}return best}
 function heroMagazineCapacity(){return activeWeapon().mag+MOD_VALUES.magazine[modLevels.magazine||0]}
@@ -310,23 +310,22 @@ function updateEnemyAttacks(dt){
     }
     if(e.specialCooldown!==undefined&&e.specialCooldown<90)e.specialCooldown=Math.max(0,e.specialCooldown-dt);
     if(e.dissipateTimer!==undefined){e.dissipateTimer-=dt;if(e.dissipateTimer<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);continue}}
-    if(e.chargeWarning){e.chargeWarning-=dt;if(e.chargeWarning<=0){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x),charge=enemySpecialData(e)?.charge||{};e.chargeInvulnerable=true;e.chargeTimer=charge.duration??.65;e.chargeSpeed=charge.speed??520;e.chargeDamage=charge.damage??2;e.chargeDx=Math.cos(a);e.chargeDy=Math.sin(a);flash("SHOOTING BOSS // CHARGE");}continue}
-    if(e.chargeInvulnerable){e.chargeTimer-=dt;e.x+=e.chargeDx*e.chargeSpeed*dt;e.y+=e.chargeDy*e.chargeSpeed*dt;if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<10){if(state.defense.barrierActive){state.defense.barrierActive=false;state.barrierTimer=.35;flash("BARRIER // CHARGE BLOCKED")}else damagePlayer(e.attack*(e.chargeDamage??2),"bossCharge",e.x,e.y);e.chargeInvulnerable=false;e.chargeSpeed=0;e.chargeTimer=0;continue}if(e.chargeTimer<=0){e.chargeInvulnerable=false;e.chargeSpeed=0}continue}
+    if(e.chargeWarning){e.chargeWarning-=dt;if(e.chargeWarning<=0){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x),charge=enemySpecialData(e)?.charge||{};e.attackState="charge";e.chargeInvulnerable=true;e.chargeTimer=charge.duration??.65;e.chargeSpeed=charge.speed??520;e.chargeDamage=charge.damage??2;e.chargeDx=Math.cos(a);e.chargeDy=Math.sin(a);flash("SHOOTING BOSS // CHARGE");}continue}
+    if(e.chargeInvulnerable){e.chargeTimer-=dt;e.x+=e.chargeDx*e.chargeSpeed*dt;e.y+=e.chargeDy*e.chargeSpeed*dt;if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<10){if(state.defense.barrierActive){state.defense.barrierActive=false;state.barrierTimer=.35;flash("BARRIER // CHARGE BLOCKED")}else damagePlayer(e.attack*(e.chargeDamage??2),"bossCharge",e.x,e.y);e.chargeInvulnerable=false;e.chargeSpeed=0;e.chargeTimer=0;continue}if(e.chargeTimer<=0){e.chargeInvulnerable=false;e.chargeSpeed=0;e.attackState="idle"}continue}
     if((e.type==="bossH"||e.type==="bossS"||e.type==="bossM")&&e.hp<e.maxHp*.5&&!e.phaseTriggered){e.phaseTriggered=true;e.defense*=.7;e.stunResistance*=.7;if(e.type==="bossH")e.attack*=2;if(e.type==="bossM")e.attack*=1.5;e.specialCooldown=1;flash("BOSS // SECOND PHASE");}
-    if(e.type==="bossS"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){
+    if(e.type==="bossS"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0&&e.attackState==="idle"){
       e.specialCooldown=enemySpecialInterval(e);
       bossSpecial(e);
-      e.chargeWarning=enemySpecialData(e)?.charge?.warning??.45;
-      flash("SHOOTING BOSS // CHARGE WARNING");
+      e.chargePending=true;
       continue
     }
     if(e.type==="bossS"&&e.bossBeamWarning){
-      e.bossBeamWarning-=dt;
+      e.attackState="beam";e.bossBeamWarning-=dt;
       if(e.bossBeamWarning<=0){
         const aa=e.bossBeamAngle,dx=Math.cos(aa),dy=Math.sin(aa),ex=PLAYER.x-e.x,ey=PLAYER.y-e.y;
         const along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
         if(along>=0&&perp<=(e.bossBeamWidth??9))damagePlayer(e.attack*(e.bossBeamDamage??1.35),"ranged",e.x,e.y);
-        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:e.bossBeamLife??.28,enemyBeam:true,dx,dy});
+        state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:e.bossBeamLife??.28,enemyBeam:true,dx,dy});e.bossBeamWarning=0;e.attackState="idle";if(e.chargePending){e.chargePending=false;e.chargeWarning=enemySpecialData(e)?.charge?.warning??.45;flash("SHOOTING BOSS // CHARGE WARNING");}
       }
       continue
     }
@@ -434,7 +433,7 @@ function updateEnemyAttacks(dt){
     }
     if(e.range>0){
       e.attackCooldown-=dt;
-      if(e.attackCooldown<=0&&dist<=e.range+30){
+      if(e.attackCooldown<=0&&dist<=e.range+30&&e.attackState==="idle"){
         if(e.type==="eliteS"||e.type==="eliteM")eliteAttack(e);
         else if(e.type==="heavy"&&e.hp<e.maxHp*.5){}
         else {
