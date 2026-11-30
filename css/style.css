@@ -22,7 +22,7 @@
 
 /* MONAXIA 0.4: combat is full-canvas with unobtrusive thumb controls. */
 .screen-wrap{isolation:isolate;min-height:0}
-.controls{position:absolute;inset:0;height:auto;display:block;z-index:8;pointer-events:none;flex:none}
+.controls{position:absolute;inset:0;height:auto;display:block;z-index:100;pointer-events:none;flex:none;touch-action:none}.controls button{pointer-events:auto;touch-action:none;cursor:pointer}
 .controls>*{pointer-events:auto}
 .touch-left,.touch-right{position:absolute;inset:0;pointer-events:none}
 .touch-left>* ,.touch-right>*{position:absolute;pointer-events:auto;margin:0}
