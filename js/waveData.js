@@ -305,6 +305,34 @@ const COMPOSITIONS = {
       [{enemy:"ground",count:7},{enemy:"air",count:7},{enemy:"eliteS",count:1}]
     ]
   },
+  "終盤圧迫構築1": {
+    firstWave:21,
+    phases:[
+      [{enemy:"ground",count:6},{enemy:"air",count:6},{enemy:"fast",count:3}],
+      [{enemy:"ground",count:5},{enemy:"air",count:5},{enemy:"eliteS",count:1}]
+    ]
+  },
+  "決戦前哨構築1": {
+    firstWave:22,
+    phases:[
+      [{enemy:"eliteS",count:1},{enemy:"heavy",count:1},{enemy:"large",count:2},{enemy:"fast",count:3}],
+      [{enemy:"eliteM",count:1},{enemy:"slow",count:2},{enemy:"air",count:2}]
+    ]
+  },
+  "最終防衛構築1": {
+    firstWave:23,
+    phases:[
+      [{enemy:"heavy",count:2},{enemy:"large",count:3},{enemy:"air",count:5}],
+      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"medium",count:3},{enemy:"fast",count:3}]
+    ]
+  },
+  "最終決戦構築1": {
+    firstWave:24,
+    phases:[
+      [{enemy:"large",count:3},{enemy:"heavy",count:2},{enemy:"medium",count:4}],
+      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"fast",count:4},{enemy:"small",count:10}]
+    ]
+  },
   "突破阻止構築0": {
     firstWave:18,
     phases:[
@@ -398,10 +426,10 @@ const WAVE_DATA = [
   {wave:18,kind:"mass",compositions:["エリート護衛構築1","弾幕構築1"]},
   {wave:19,kind:"normal",compositions:["エリート前哨構築1"]},
   {wave:20,kind:"normal",compositions:["エリート強襲構築1"]},
-  {wave:21,kind:"mass",compositions:["終盤弾幕構築1"]},
-  {wave:22,kind:"normal",compositions:["終盤総合構築1"]},
-  {wave:23,kind:"mass",compositions:["終盤護衛構築1"]},
-  {wave:24,kind:"mass",compositions:["終盤決戦構築1"]},
+  {wave:21,kind:"mass",compositions:["終盤圧迫構築1","終盤弾幕構築1"]},
+  {wave:22,kind:"normal",compositions:["決戦前哨構築1"]},
+  {wave:23,kind:"mass",compositions:["最終防衛構築1"]},
+  {wave:24,kind:"mass",compositions:["最終決戦構築1"]},
   {wave:25,kind:"boss",compositions:["重装ボス構築1","射撃ボス構築1","近接ボス構築1"],bossRandom:true}
 ];
 
