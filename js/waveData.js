@@ -168,7 +168,7 @@ const COMPOSITIONS = {
   "重装護衛構築1": {
     firstWave:13,
     phases:[
-      [{enemy:"heavy",count:2},{enemy:"medium",count:5},{enemy:"ground",count:6}],
+      [{enemy:"heavy",count:2},{enemy:"medium",count:5},{enemy:"ground",count:6},{enemy:"small",count:2}],
       [{enemy:"heavy",count:1},{enemy:"large",count:3}]
     ]
   },
@@ -210,8 +210,8 @@ const COMPOSITIONS = {
   "エリート護衛構築1": {
     firstWave:18,
     phases:[
-      [{enemy:"eliteS",count:1},{enemy:"air",count:6},{enemy:"small",count:3}],
-      [{enemy:"air",count:4},{enemy:"small",count:1}]
+      [{enemy:"eliteS",count:1},{enemy:"air",count:6},{enemy:"small",count:10}],
+      [{enemy:"air",count:4},{enemy:"small",count:9}]
     ]
   },
   "弾幕構築1": {
