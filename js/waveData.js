@@ -190,7 +190,7 @@ const COMPOSITIONS = {
     firstWave:16,
     phases:[
       [{enemy:"air",count:6},{enemy:"ground",count:4}],
-      [{enemy:"large",count:1},{enemy:"air",count:2},{enemy:"fast",count:1}]
+      [{enemy:"slow",count:1},{enemy:"air",count:2},{enemy:"fast",count:1}]
     ]
   },
   "プレイヤーキラー3": {
@@ -203,7 +203,7 @@ const COMPOSITIONS = {
   "総合混成構築0": {
     firstWave:13,
     phases:[
-      [{enemy:"slow",count:1},{enemy:"large",count:1},{enemy:"air",count:4},{enemy:"fast",count:4}],
+      [{enemy:"slow",count:1},{enemy:"medium",count:1},{enemy:"air",count:4},{enemy:"fast",count:4}],
       [{enemy:"slow",count:1},{enemy:"medium",count:2},{enemy:"fast",count:2}]
     ]
   },
@@ -238,7 +238,7 @@ const COMPOSITIONS = {
   "エリート強襲構築1": {
     firstWave:20,
     phases:[
-      [{enemy:"fast",count:6},{enemy:"slow",count:2},{enemy:"medium",count:3}],
+      [{enemy:"fast",count:5},{enemy:"slow",count:2},{enemy:"medium",count:3},{enemy:"heavy",count:1}],
       [{enemy:"eliteM",count:1},{enemy:"eliteS",count:1}]
     ]
   },
@@ -273,8 +273,8 @@ const COMPOSITIONS = {
   "終盤総合構築1": {
     firstWave:22,
     phases:[
-      [{enemy:"eliteS",count:1},{enemy:"large",count:1},{enemy:"fast",count:5},{enemy:"air",count:2}],
-      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"fast",count:3},{enemy:"air",count:2}]
+      [{enemy:"eliteS",count:1},{enemy:"large",count:1},{enemy:"fast",count:5},{enemy:"heavy",count:2},{enemy:"slow",count:1},{enemy:"air",count:2}],
+      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"air",count:2}]
     ]
   },
   "重装ボス構築1": {
