@@ -308,8 +308,8 @@ const COMPOSITIONS = {
   "終盤圧迫構築1": {
     firstWave:21,
     phases:[
-      [{enemy:"ground",count:6},{enemy:"air",count:6},{enemy:"fast",count:3}],
-      [{enemy:"ground",count:5},{enemy:"air",count:5},{enemy:"eliteS",count:1}]
+      [{enemy:"ground",count:5},{enemy:"air",count:5},{enemy:"fast",count:2}],
+      [{enemy:"ground",count:4},{enemy:"air",count:3},{enemy:"eliteS",count:1}]
     ]
   },
   "決戦前哨構築1": {
@@ -323,14 +323,14 @@ const COMPOSITIONS = {
     firstWave:23,
     phases:[
       [{enemy:"heavy",count:2},{enemy:"large",count:3},{enemy:"air",count:5}],
-      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"medium",count:3},{enemy:"fast",count:3}]
+      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"medium",count:4},{enemy:"fast",count:4},{enemy:"small",count:10}]
     ]
   },
   "最終決戦構築1": {
     firstWave:24,
     phases:[
-      [{enemy:"large",count:3},{enemy:"heavy",count:2},{enemy:"medium",count:4}],
-      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"fast",count:4},{enemy:"small",count:10}]
+      [{enemy:"large",count:3},{enemy:"heavy",count:2},{enemy:"medium",count:5}],
+      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"fast",count:5},{enemy:"small",count:13}]
     ]
   },
   "突破阻止構築0": {
