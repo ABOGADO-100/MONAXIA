@@ -22,7 +22,7 @@ let selectedBuild="standard";
 const START_STATS=STARTING_BUILDS.standard.stats;
 const STAT_LABELS={hp:"HP",attack:"攻撃力",rate:"連射力",bulletSpeed:"弾速",reload:"装填速度",accuracy:"集弾力"};
 const STAT_KEYS=["hp","attack","rate","bulletSpeed","reload","accuracy"];
-const state=window.MONAXIA_STATE={mode:null,running:false,sp:200,kills:0,hp:100,maxHp:100,wave:0,enemies:[],shots:[],particles:[],spawnLeft:0,spawnTimer:0,waveActive:false,last:0,enhance:0,weapon:"assault",weaponPurchasedThisWave:false,subweaponPurchasedWave:0,subweapon:null,heroWeaponCooldown:0,heroWeaponAmmo:0,heroWeaponReload:0,aim:{x:1,y:0},firing:false,enemyProjectiles:[],enemyAttackTimer:0,abilities:{shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0},defense:{barrier:0,revivalLevel:0,revivalUsed:false},special:{nextWaveDouble:false,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}},playerStats:{...START_STATS},runStartStats:{...START_STATS},waveConfig:null,phaseIndex:0,phaseQueue:[],phaseElapsed:0,maxSimultaneous:5};
+const state=window.MONAXIA_STATE={mode:null,running:false,sp:200,kills:0,hp:100,maxHp:100,wave:0,enemies:[],shots:[],particles:[],spawnLeft:0,spawnTimer:0,waveActive:false,last:0,enhance:0,weapon:"assault",weaponPurchasedThisWave:false,subweaponPurchasedWave:0,subweapon:null,heroWeaponCooldown:0,heroWeaponAmmo:0,heroWeaponReload:0,aim:{x:1,y:0},firing:false,enemyProjectiles:[],enemyAttackTimer:0,abilities:{shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0},defense:{barrier:0,barrierActive:false,revivalLevel:0,revivalUsed:false},special:{nextWaveDouble:false,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}},playerStats:{...START_STATS},runStartStats:{...START_STATS},waveConfig:null,phaseIndex:0,phaseQueue:[],phaseElapsed:0,maxSimultaneous:5};
 const WEAPONS={
   assault:{name:"アサルトライフル",short:"ASSAULT RIFLE",cost:800,rate:.18,damage:18,mag:30,range:150,bulletSpeed:250,spread:.06,reload:1.7,color:"#1e78d7"},
   smg:{name:"サブマシンガン",short:"SUB MACHINE GUN",cost:700,rate:.09,damage:10,mag:40,range:105,bulletSpeed:230,spread:.14,reload:1.5,color:"#39a96b"},
@@ -56,7 +56,7 @@ const modSpecialLevels={nextWaveDouble:1,extraCandidates:1,reroll:1,appearanceUp
 function pickWeightedCategory(){const entries=Object.entries(MOD_WEIGHTS);let total=entries.reduce((s,[k,w])=>s+w,0),r=Math.random()*total;for(const [k,w] of entries){r-=w;if(r<=0)return k}return "STATUS";}
 function makeModificationChoices(count=4){const result=[];const seen=new Set();while(result.length<count){const category=pickWeightedCategory();const pool=MOD_CATEGORY[category].filter(k=>!seen.has(k)&&(k!=="revival"||!state.defense.revivalUsed));if(!pool.length)continue;const key=pool[Math.floor(Math.random()*pool.length)];seen.add(key);const level=key in MOD_VALUES?1+Math.floor(Math.random()*5):key in ABILITY_VALUES?1+Math.floor(Math.random()*5):1;result.push({key,level,category});}return result;}
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.sp=200;state.kills=0;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.shots=[];state.enemyProjectiles=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.abilities={shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0};state.defense={barrier:0,revivalLevel:0,revivalUsed:false};state.special={nextWaveDoubleTarget:0,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}};state.playerStats={...build.stats};state.runStartStats={...build.stats};for(const key of Object.keys(MOD_VALUES))modLevels[key]=0;state.waveConfig=null;state.phaseIndex=0;state.weapon="assault";state.weaponPurchasedThisWave=false;state.subweaponPurchasedWave=0;state.subweapon=null;state.heroWeaponCooldown=0;state.heroWeaponAmmo=heroMagazineCapacity();state.heroWeaponReload=0;state.dodgeCooldown=0;state.dodgeTimer=0;state.hurtTimer=0;state.barrierTimer=0;state.aim={x:1,y:0};state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");$("statPanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
+function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.sp=200;state.kills=0;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.shots=[];state.enemyProjectiles=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.abilities={shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0};state.defense={barrier:0,barrierActive:false,revivalLevel:0,revivalUsed:false};state.special={nextWaveDoubleTarget:0,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}};state.playerStats={...build.stats};state.runStartStats={...build.stats};for(const key of Object.keys(MOD_VALUES))modLevels[key]=0;state.waveConfig=null;state.phaseIndex=0;state.weapon="assault";state.weaponPurchasedThisWave=false;state.subweaponPurchasedWave=0;state.subweapon=null;state.heroWeaponCooldown=0;state.heroWeaponAmmo=heroMagazineCapacity();state.heroWeaponReload=0;state.dodgeCooldown=0;state.dodgeTimer=0;state.hurtTimer=0;state.barrierTimer=0;state.aim={x:1,y:0};state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");$("statPanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
 function showStory(i){
   if(i>=story.length){$("storyPanel").classList.add("hidden");return}
   const key="story.day"+String(i+1).padStart(2,"0");
@@ -139,12 +139,19 @@ function fireHeroWeapon(){
   }
   if(state.heroWeaponAmmo<=0)state.heroWeaponReload=weaponReloadSeconds(w);
 }
-function dodge(){
+function dodge(direction=1){
   if(!state.running||state.dodgeCooldown>0||state.dodgeTimer>0)return;
   const len=Math.hypot(state.aim.x,state.aim.y)||1;
-  state.dodgeDx=state.aim.x/len;state.dodgeDy=state.aim.y/len;
+  state.dodgeDx=state.aim.x/len*direction;state.dodgeDy=state.aim.y/len*direction;
   state.dodgeTimer=.12;state.dodgeCooldown=.8;
-  flash("EVADE // HIGH SPEED");
+  flash(direction>0?"EVADE // HIGH SPEED":"BACK EVADE // HIGH SPEED");
+}
+function deployBarrier(){
+  if(!state.running||state.defense.barrier<=0||state.defense.barrierActive)return;
+  state.defense.barrier--;
+  state.defense.barrierActive=true;
+  state.barrierTimer=1.2;
+  flash("BARRIER // LEFT ARM DEPLOYED");
 }
 function useSubweapon(){
   if(!state.subweapon||state.subweapon.ammo<=0)return flash("NO SUBWEAPON");
@@ -185,7 +192,7 @@ function hit(e,damage,splash,ignoreDefense=false){if(e.chargeInvulnerable)return
 if(splash)for(const o of state.enemies)if(o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<splash){const splashDamage=Math.max(1,damage*.35-o.defense);o.hp-=splashDamage;if(window.MONAXIA_FEATURES?.setDamage)window.MONAXIA_FEATURES.setDamage(splashDamage);state.particles.push({x:o.x,y:o.y,vx:(Math.random()-.5)*18,vy:(Math.random()-.5)*18,life:.1,hitSpark:true});}if(e.hp<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);state.sp+=Math.round(e.reward);state.kills++;if(state.abilities.onKillHeal>0)state.hp=Math.min(state.maxHp,state.hp+state.maxHp*state.abilities.onKillHeal/100);burst(e.x,e.y,e.type.startsWith("boss")?18:e.type.startsWith("elite")?12:7)}}
 function burst(x,y,n){for(let i=0;i<n;i++)state.particles.push({x,y,vx:(Math.random()-.5)*35,vy:(Math.random()-.5)*35,life:.3+Math.random()*.25})}
 function reloadSeconds(){const r=effectiveStat(state.playerStats.reload);return clamp(1.8*(50/r),.25,4);}
-function damagePlayer(raw,type){if(state.dodgeTimer>0)return;state.hurtTimer=.28;let damage=raw;const reduction=(type==="melee"?state.abilities.meleeReduction:state.abilities.shootReduction);damage*=1-reduction/100;if(state.defense.barrier>0&&type!=="slow"&&type!=="bossCharge"){state.defense.barrier--;state.barrierTimer=.35;flash("BARRIER // LEFT ARM DEPLOYED");return;}state.hp-=damage;flash("BASE DAMAGE -"+Math.ceil(damage));if(state.hp<=0){if(!state.defense.revivalUsed&&state.defense.revivalLevel>0){state.defense.revivalUsed=true;state.hp=state.maxHp*state.defense.revivalLevel/100;flash("REVIVAL // "+state.defense.revivalLevel+"% HP");}else endGame(false)}}
+function damagePlayer(raw,type){if(state.dodgeTimer>0)return;if(state.defense.barrierActive){state.defense.barrierActive=false;state.barrierTimer=.35;flash("BARRIER // BLOCKED");return;}state.hurtTimer=.28;let damage=raw;const reduction=(type==="melee"?state.abilities.meleeReduction:state.abilities.shootReduction);damage*=1-reduction/100;if(state.defense.barrier>0&&type!=="slow"&&type!=="bossCharge"){state.defense.barrier--;state.barrierTimer=.35;return;}state.hp-=damage;flash("BASE DAMAGE -"+Math.ceil(damage));if(state.hp<=0){if(!state.defense.revivalUsed&&state.defense.revivalLevel>0){state.defense.revivalUsed=true;state.hp=state.maxHp*state.defense.revivalLevel/100;flash("REVIVAL // "+state.defense.revivalLevel+"% HP");}else endGame(false)}}
 function enemyAttackInterval(e){
   const d=window.MONAXIA_WAVES?.ENEMY_TYPES?.[e.type];
   if(!d)return 1;
@@ -431,7 +438,7 @@ function updateEnemyAttacks(dt){
   }
 }
 function weaponReloadSeconds(w){const r=effectiveStat(state.playerStats.reload);return clamp(w.reload*(50/r),.3,5);}
-function applyAbility(key,level){const value=ABILITY_VALUES[key]?.[level]??0;if(key in state.abilities)state.abilities[key]=Math.max(state.abilities[key],value);else if(key==="barrier")state.defense.barrier=Math.min(3,state.defense.barrier+level);state.barrierTimer=.35;else if(key==="revival")state.defense.revivalLevel=Math.max(state.defense.revivalLevel,value);else if(key==="nextWaveDouble")state.special.nextWaveDoubleTarget=state.wave+1;else if(key==="extraCandidates")state.special.extraCandidates=true;else if(key==="reroll")state.special.rerollUsed=0;else if(key==="appearanceUp")state.special.appearanceAdjustments.STATUS+=5;else if(key==="appearanceDown")state.special.appearanceAdjustments.ABILITY-=5;}
+function applyAbility(key,level){const value=ABILITY_VALUES[key]?.[level]??0;if(key in state.abilities)state.abilities[key]=Math.max(state.abilities[key],value);else if(key==="barrier")state.defense.barrier=Math.min(3,state.defense.barrier+level);else if(key==="revival")state.defense.revivalLevel=Math.max(state.defense.revivalLevel,value);else if(key==="nextWaveDouble")state.special.nextWaveDoubleTarget=state.wave+1;else if(key==="extraCandidates")state.special.extraCandidates=true;else if(key==="reroll")state.special.rerollUsed=0;else if(key==="appearanceUp")state.special.appearanceAdjustments.STATUS+=5;else if(key==="appearanceDown")state.special.appearanceAdjustments.ABILITY-=5;}
 function currentLevelFor(key){return modLevels[key]||0;}
 function showUpgrades(){const box=$("upgradeChoices");box.innerHTML="";const doubleNow=state.special.nextWaveDoubleTarget===state.wave;const count=doubleNow?2:(state.special.extraCandidates?5:4);makeModificationChoices(count).forEach(u=>{const current=currentLevelFor(u.key);const effectiveLevel=keyIsStatus(u.key)?(u.level===current?Math.min(5,current+1):Math.max(current,u.level)):u.level;const value=keyIsStatus(u.key)?MOD_VALUES[u.key][effectiveLevel]:ABILITY_VALUES[u.key]?.[effectiveLevel]??u.level;const b=document.createElement("button");b.className="upgrade-choice";const suffix=keyIsStatus(u.key)?"+"+value:""+abilityDisplay(u.key,value);b.innerHTML="<b>"+MOD_NAMES[u.key]+" / Lv."+u.level+"</b><span>"+(keyIsStatus(u.key)?"現在 Lv."+current+" → 取得後 Lv."+effectiveLevel:"取得効果")+"</span><em>"+suffix+"</em>";b.addEventListener("click",()=>applyUpgrade(u));box.appendChild(b)});if(state.special.rerollUsed<5){const rb=document.createElement("button");rb.className="upgrade-utility";const cost=100*Math.pow(2,state.special.rerollUsed);rb.textContent="REROLL // "+cost+" SP";rb.addEventListener("click",()=>{if(state.sp<cost)return flash("SP不足");state.sp-=cost;state.special.rerollUsed++;showUpgrades()});box.appendChild(rb);} $("upgradeSub").textContent="WAVE "+state.wave+" CLEAR // SELECT 1 / "+count;$("upgradePanel").classList.remove("hidden")}
 function keyIsStatus(key){return key in MOD_VALUES}
@@ -468,6 +475,7 @@ for(const e of [...state.enemies]){
 if(state.dodgeCooldown>0)state.dodgeCooldown=Math.max(0,state.dodgeCooldown-dt);
 if(state.hurtTimer>0)state.hurtTimer=Math.max(0,state.hurtTimer-dt);
 if(state.barrierTimer>0)state.barrierTimer=Math.max(0,state.barrierTimer-dt);
+if(state.barrierTimer>0)state.barrierTimer=Math.max(0,state.barrierTimer-dt);if(state.barrierTimer<=0)state.defense.barrierActive=false;
 if(state.dodgeTimer>0){
   const dodgeSpeed=64/.12;
   PLAYER.x+=state.dodgeDx*dodgeSpeed*dt;PLAYER.y+=state.dodgeDy*dodgeSpeed*dt;
@@ -535,7 +543,7 @@ function drawHero(x,y){
   const t=performance.now()/1000;
   const moving=state.running&&(state.waveActive||state.firing);
   const hurt=state.hurtTimer>0;
-  const barrier=state.barrierTimer>0;
+  const barrier=state.defense.barrierActive;
   const dodge=state.dodgeTimer>0;
   const bob=moving?Math.sin(t*9)*1.1:Math.sin(t*2)*.3;
   const recoil=state.heroWeaponCooldown>0?2:0;
@@ -649,7 +657,7 @@ canvas.addEventListener("pointerdown",ev=>{
 canvas.addEventListener("pointerup",()=>state.firing=false);
 canvas.addEventListener("pointercancel",()=>state.firing=false);
 canvas.addEventListener("pointerleave",()=>state.firing=false);
-$("useSubweaponBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)useSubweapon()});\n$("dodgeBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)dodge()});
+$("useSubweaponBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)useSubweapon()});\n$("dodgeBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)dodge(1)});\n$("backDodgeBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)dodge(-1)});\n$("barrierBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)deployBarrier()});
 $("fireBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)state.firing=true});
 $("fireBtn").addEventListener("pointerup",()=>state.firing=false);
 $("fireBtn").addEventListener("pointercancel",()=>state.firing=false);
