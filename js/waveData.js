@@ -360,6 +360,10 @@ function buildWaveBalanceDiagnostics(playerGrowth=1){
       ? Math.max(endpointScore*1.15,difficultyScore)
       : Math.pow(Math.max(1,endpointScore),progress);
     const difficultyRatio=targetDifficultyScore>0?difficultyScore/targetDifficultyScore:1;
+    const targetBand=report.kind==="boss"
+      ? {min:1.00,max:1.35}
+      : (report.kind==="mass" ? {min:.80,max:1.25} : {min:.85,max:1.20});
+    const balanceStatus=difficultyRatio<targetBand.min?"LOW":(difficultyRatio>targetBand.max?"HIGH":"OK");
     const warnings=[];
     if(i>0){
       if(hpRatio>2.5)warnings.push("TOTAL_HP_SPIKE");
@@ -378,10 +382,8 @@ function buildWaveBalanceDiagnostics(playerGrowth=1){
       if(attackRatio<.6)warnings.push("TOTAL_ATTACK_DROP");
       if(attackPressureRatio<.6)warnings.push("ATTACK_PRESSURE_DROP");
     }
-    if(report.kind!=="boss"){
-      if(difficultyRatio>1.25)warnings.push("TARGET_DIFFICULTY_HIGH");
-      else if(difficultyRatio<.80)warnings.push("TARGET_DIFFICULTY_LOW");
-    }
+    if(balanceStatus==="HIGH")warnings.push("TARGET_DIFFICULTY_HIGH");
+    else if(balanceStatus==="LOW")warnings.push("TARGET_DIFFICULTY_LOW");
     if(report.kind==="mass"&&report.totalHp<=0)warnings.push("EMPTY_MASS_WAVE");
     if(report.bossRandom&&report.bossVariantReports?.length)warnings.push("BOSS_VARIANT_EXPECTED");
     return {
@@ -393,6 +395,8 @@ function buildWaveBalanceDiagnostics(playerGrowth=1){
       difficultyScore,
       targetDifficultyScore,
       difficultyRatio,
+      targetBand,
+      balanceStatus,
       warnings
     };
   });
@@ -410,18 +414,21 @@ function buildWaveBalanceSummary(playerGrowth=1){
     difficultyScore:Math.round(r.difficultyScore*100)/100,
     targetDifficultyScore:Math.round(r.targetDifficultyScore*100)/100,
     difficultyRatio:Math.round(r.difficultyRatio*100)/100,
+    targetBand:{min:Math.round(r.targetBand.min*100)/100,max:Math.round(r.targetBand.max*100)/100},
+    balanceStatus:r.balanceStatus,
     warnings:[...r.warnings]
   }));
 }
 
 function formatWaveBalanceReport(playerGrowth=1){
   const rows=buildWaveBalanceSummary(playerGrowth);
-  const header="WAVE | TYPE | ENEMIES | TOTAL HP | TOTAL ATK | ATK PRESSURE | HP x | ATK x | PRESSURE x | DIFF x | WARNINGS";
+  const header="WAVE | TYPE | ENEMIES | TOTAL HP | TOTAL ATK | ATK PRESSURE | HP x | ATK x | PRESSURE x | DIFF x | STATUS | WARNINGS";
   const lines=rows.map(r=>[
     String(r.wave).padStart(2,"0"),String(r.kind).padEnd(6," "),String(r.enemies).padStart(3," "),
     String(r.totalHp).padStart(8," "),String(r.totalAttack).padStart(9," "),String(r.totalAttackPressure).padStart(13," "),
     r.hpRatio.toFixed(2).padStart(4," "),r.attackRatio.toFixed(2).padStart(5," "),r.attackPressureRatio.toFixed(2).padStart(9," "),
     r.difficultyRatio.toFixed(2).padStart(5," "),
+    r.balanceStatus.padEnd(4," "),
     r.warnings.join(",")||"-"
   ].join(" | "));
   return [header,...lines].join("\n");
