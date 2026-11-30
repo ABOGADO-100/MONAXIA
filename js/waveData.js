@@ -189,7 +189,7 @@ const COMPOSITIONS = {
   "終盤防空突破構築1": {
     firstWave:16,
     phases:[
-      [{enemy:"air",count:6},{enemy:"heavy",count:1},{enemy:"ground",count:3}],
+      [{enemy:"air",count:6},{enemy:"ground",count:4}],
       [{enemy:"large",count:1},{enemy:"air",count:2},{enemy:"fast",count:1}]
     ]
   },
@@ -203,22 +203,22 @@ const COMPOSITIONS = {
   "総合混成構築0": {
     firstWave:13,
     phases:[
-      [{enemy:"heavy",count:1},{enemy:"large",count:1},{enemy:"air",count:4},{enemy:"fast",count:4}],
-      [{enemy:"heavy",count:1},{enemy:"medium",count:2},{enemy:"fast",count:2}]
+      [{enemy:"slow",count:1},{enemy:"large",count:1},{enemy:"air",count:4},{enemy:"fast",count:4}],
+      [{enemy:"slow",count:1},{enemy:"medium",count:2},{enemy:"fast",count:2}]
     ]
   },
   "エリート護衛構築1": {
     firstWave:18,
     phases:[
-      [{enemy:"heavy",count:2},{enemy:"air",count:6},{enemy:"ground",count:6}],
-      [{enemy:"eliteS",count:1},{enemy:"large",count:3}]
+      [{enemy:"eliteS",count:1},{enemy:"air",count:6},{enemy:"small",count:3}],
+      [{enemy:"air",count:4},{enemy:"small",count:1}]
     ]
   },
   "弾幕構築1": {
     firstWave:18,
     phases:[
-      [{enemy:"ground",count:10},{enemy:"air",count:8}],
-      [{enemy:"eliteS",count:1},{enemy:"ground",count:6},{enemy:"air",count:6}]
+      [{enemy:"air",count:4},{enemy:"small",count:4}],
+      [{enemy:"air",count:4},{enemy:"small",count:3}]
     ]
   },
   "終盤弾幕構築1": {
@@ -238,7 +238,7 @@ const COMPOSITIONS = {
   "エリート強襲構築1": {
     firstWave:20,
     phases:[
-      [{enemy:"fast",count:8},{enemy:"medium",count:3}],
+      [{enemy:"fast",count:6},{enemy:"slow",count:2},{enemy:"medium",count:3}],
       [{enemy:"eliteM",count:1},{enemy:"eliteS",count:1}]
     ]
   },
