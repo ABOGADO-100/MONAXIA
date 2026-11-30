@@ -6,7 +6,7 @@ if(waveBalanceDiagnostics.some(r=>r.warnings?.length)) console.warn("MONAXIA bal
 if(waveBalanceSummary.length){
   console.groupCollapsed("MONAXIA // WAVE BALANCE REPORT");
   console.table(waveBalanceSummary.map(r=>({WAVE:r.wave,TYPE:r.kind,ENEMIES:r.enemies,HP:r.totalHp,ATTACK:r.totalAttack,PRESSURE:r.totalAttackPressure,"ACTIVE PRESSURE":r.activeAttackPressure,"HP x":r.hpRatio,"ATK x":r.attackRatio,"PRESSURE x":r.attackPressureRatio,"DIFF x":r.difficultyRatio,STATUS:r.balanceStatus,WARNINGS:r.warnings.join(",")})));
-  console.log(window.MONAXIA_WAVES?.formatWaveBalanceReport?.(1)||"");
+  console.log(window.MONAXIA_WAVES?.formatWaveBalanceReport?.(100,1)||"");
   console.groupEnd();
 }
 const W=canvas.width,H=canvas.height;const PLAYER_RIGHT_WALL=Math.min(W-90,220);const PLAYER={x:48,y:135};
