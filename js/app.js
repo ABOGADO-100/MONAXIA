@@ -1,7 +1,7 @@
 (()=>{"use strict";
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;
-const waveBalanceDiagnostics=window.MONAXIA_WAVES?.buildWaveBalanceDiagnostics?.(1)||[];
-const waveBalanceSummary=window.MONAXIA_WAVES?.buildWaveBalanceSummary?.(1)||[];
+const waveBalanceDiagnostics=window.MONAXIA_WAVES?.buildWaveBalanceDiagnostics?.(100,1)||[];
+const waveBalanceSummary=window.MONAXIA_WAVES?.buildWaveBalanceSummary?.(100,1)||[]
 if(waveBalanceDiagnostics.some(r=>r.warnings?.length)) console.warn("MONAXIA balance diagnostics:",waveBalanceDiagnostics.filter(r=>r.warnings.length));
 if(waveBalanceSummary.length){
   console.groupCollapsed("MONAXIA // WAVE BALANCE REPORT");
