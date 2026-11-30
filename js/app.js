@@ -465,14 +465,7 @@ for(const e of [...state.enemies]){
     flash((e.type==="small"?"SMALL":e.type==="medium"?"MEDIUM":"LARGE")+" SELF-DESTRUCT // WARNING");
     continue;
   }
-  if(advanceEnemy(e,dt)){
-    if(e.selfDestructRadius>0){e.selfDestructTimer=e.selfDestructWarning||.25;e.speed=0;continue}
-    state.enemies.splice(state.enemies.indexOf(e),1);
-    const melee=(e.type==="fast"||e.type==="slow"||e.type==="eliteM"||e.type==="bossM");
-    damagePlayer(e.attack,melee?(e.type==="slow"?"slow":"melee"):"ranged");
-    if(!state.running)return;
-  }
-if(state.dodgeCooldown>0)state.dodgeCooldown=Math.max(0,state.dodgeCooldown-dt);
+  const holdAtRange=e.range>0&&Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<=e.range;\n  if(!holdAtRange&&advanceEnemy(e,dt)){\n    if(e.selfDestructRadius>0){e.selfDestructTimer=e.selfDestructWarning||.25;e.speed=0;continue}\n    state.enemies.splice(state.enemies.indexOf(e),1);\n    const melee=(e.type==="fast"||e.type==="slow"||e.type==="eliteM"||e.type==="bossM");\n    damagePlayer(e.attack,melee?(e.type==="slow"?"slow":"melee"):"ranged");\n    if(!state.running)return;\n  }\nif(state.dodgeCooldown>0)state.dodgeCooldown=Math.max(0,state.dodgeCooldown-dt);
 if(state.hurtTimer>0)state.hurtTimer=Math.max(0,state.hurtTimer-dt);
 if(state.barrierTimer>0)state.barrierTimer=Math.max(0,state.barrierTimer-dt);if(state.barrierTimer<=0)state.defense.barrierActive=false;
 {
