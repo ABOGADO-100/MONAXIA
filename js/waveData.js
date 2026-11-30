@@ -435,6 +435,66 @@ const WAVE_DATA = [
   {wave:25,kind:"boss",compositions:["重装ボス構築1","射撃ボス構築1","近接ボス構築1"],bossRandom:true}
 ];
 
+function buildEndlessWaveConfig(wave){
+  if(wave<=25)return WAVE_DATA.find(w=>w.wave===wave)||null;
+  const cycle=Math.floor((wave-26)/5);
+  const bossWave=wave%5===0;
+  const massWave=!bossWave&&(wave%3===0||wave%7===0);
+  const earlyPool=["終盤圧迫構築1","終盤弾幕構築1","終盤護衛構築1","終盤決戦構築1","終盤混成構築1","終盤総合構築1"];
+  const latePool=["終盤圧迫構築1","終盤弾幕構築1","終盤護衛構築1","終盤決戦構築1","終盤混成構築1","終盤総合構築1","突破阻止構築0","プレイヤーキラー1","プレイヤーキラー2","エリート混成構築1","エリート強襲構築1"];
+  const pool=wave<36?earlyPool:latePool;
+  const pick=(offset)=>pool[(cycle*3+wave+offset)%pool.length];
+  const countScale=Math.min(1.9,1+cycle*.08+(massWave?.12:0));
+  const phaseCount=(entry)=>Math.max(1,Math.round(entry.count*countScale));
+  const makeScaled=(name,suffix)=>{
+    const base=COMPOSITIONS[name];
+    const generatedName="ENDLESS_"+wave+"_"+suffix;
+    COMPOSITIONS[generatedName]={
+      firstWave:wave,
+      phases:base.phases.map(phase=>phase.map(entry=>({...entry,count:phaseCount(entry)})))
+    };
+    return generatedName;
+  };
+  if(bossWave){
+    const bossScale=Math.min(2.2,1+cycle*.12);
+    const supportScale=Math.min(1.8,1+cycle*.08);
+    const supportPool=wave<40?earlyPool:latePool;
+    const support1=supportPool[(cycle*2)%supportPool.length];
+    const support2=supportPool[(cycle*2+3)%supportPool.length];
+    const makeBoss=(name,suffix)=>{
+      const base=COMPOSITIONS[name];
+      const generatedName="ENDLESS_"+wave+"_"+suffix;
+      COMPOSITIONS[generatedName]={
+        firstWave:wave,
+        phases:base.phases.map(phase=>phase.map(entry=>({...entry,count:Math.max(1,Math.round(entry.count*(entry.enemy.startsWith("boss")?bossScale:supportScale)))})))
+      };
+      return generatedName;
+    };
+    return {
+      wave,
+      kind:"boss",
+      compositions:[
+        makeBoss("重装ボス構築1","BOSS_H"),
+        makeBoss("射撃ボス構築1","BOSS_S"),
+        makeBoss("近接ボス構築1","BOSS_M")
+      ],
+      bossRandom:true,
+      maxSimultaneous:[4,6]
+    };
+  }
+  const count=massWave?2:1;
+  const compositions=[];
+  for(let i=0;i<count;i++)compositions.push(makeScaled(pick(i*3),String(i)));
+  return {
+    wave,
+    kind:massWave?"mass":"normal",
+    compositions,
+    maxSimultaneous:massWave
+      ? [Math.min(55,30+cycle*2),Math.min(70,50+cycle*2)]
+      : [Math.min(7,4+Math.floor(cycle/3)),Math.min(9,5+Math.floor(cycle/3))]
+  };
+}
+
 function growthCurveValue(curve,wave){const base=curve?.base??0;const perWave=curve?.perWave??0;return base+Math.max(0,wave-1)*perWave;}
 
 function calculateDifficultyScore(report,baseline){
