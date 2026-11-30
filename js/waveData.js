@@ -12,9 +12,9 @@ const ENEMY_TYPES = {
   heavy:  {jp:"MX-H08 / ARMORED",firstWave:13,hp:200,attack:40,defense:20,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1.5},attack:{base:1,perWave:1},defense:{base:0,perWave:0.35}},speed:20,attackSpeed:5,attackInterval:75,fireInterval:75,bulletSpeed:0,range:150,reward:500,spawnWeight:"danger",interval:[1.10,1.80],stunResistance:40,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:170,kind:"heavyBasic"}},
   eliteS: {jp:"MX-E09 / RANGER",firstWave:18,hp:150,attack:100,defense:15,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1.35},attack:{base:1,perWave:1.25},defense:{base:0,perWave:0.25}},speed:50,attackSpeed:10,attackInterval:72,fireInterval:72,bulletSpeed:50,range:220,reward:1000,spawnWeight:"danger",interval:[1.40,2.20],stunResistance:20,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:200,kind:"eliteBasic"}},
   eliteM: {jp:"MX-E10 / ASSAULT",firstWave:20,hp:150,attack:100,defense:15,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1.35},attack:{base:1,perWave:1.35},defense:{base:0,perWave:0.25}},speed:100,attackSpeed:30,attackInterval:60,fireInterval:60,bulletSpeed:0,range:48,reward:1000,spawnWeight:"danger",interval:[1.20,2.00],stunResistance:10,damageType:"melee",basicAttack:{type:"melee",damage:1,range:48}},
-  bossH:  {jp:"MX-BH25 / FORTRESS",firstWave:10,hp:1000,attack:150,defense:40,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1.6},attack:{base:1,perWave:1.3},defense:{base:0,perWave:0.35}},speed:70,attackSpeed:15,attackInterval:75,fireInterval:75,bulletSpeed:0,range:180,reward:5000,spawnWeight:"boss",interval:[2.00,3.00],stunResistance:200,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:150,kind:"bossBasic"}},
-  bossS:  {jp:"MX-BS25 / LANCER",firstWave:10,hp:1500,attack:200,defense:20,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1.7},attack:{base:1,perWave:1.4},defense:{base:0,perWave:0.3}},speed:150,attackSpeed:20,attackInterval:75,fireInterval:75,bulletSpeed:0,range:260,reward:5000,spawnWeight:"boss",interval:[2.00,3.00],stunResistance:150,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:160,kind:"bossBasic"}},
-  bossM:  {jp:"MX-BM25 / REAPER",firstWave:10,hp:1500,attack:200,defense:20,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1.7},attack:{base:1,perWave:1.4},defense:{base:0,perWave:0.3}},speed:150,attackSpeed:20,attackInterval:60,fireInterval:60,bulletSpeed:0,range:180,reward:5000,spawnWeight:"boss",interval:[2.00,3.00],stunResistance:150,damageType:"melee",basicAttack:{type:"melee",damage:1,range:48}}
+  bossH:  {jp:"MX-BH25 / FORTRESS",firstWave:30,hp:1000,attack:150,defense:40,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1.6},attack:{base:1,perWave:1.3},defense:{base:0,perWave:0.35}},speed:70,attackSpeed:15,attackInterval:75,fireInterval:75,bulletSpeed:0,range:180,reward:5000,spawnWeight:"boss",interval:[2.00,3.00],stunResistance:200,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:150,kind:"bossBasic"}},
+  bossS:  {jp:"MX-BS25 / LANCER",firstWave:30,hp:1500,attack:200,defense:20,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1.7},attack:{base:1,perWave:1.4},defense:{base:0,perWave:0.3}},speed:150,attackSpeed:20,attackInterval:75,fireInterval:75,bulletSpeed:0,range:260,reward:5000,spawnWeight:"boss",interval:[2.00,3.00],stunResistance:150,damageType:"shooting",basicAttack:{type:"projectile",damage:1,speed:160,kind:"bossBasic"}},
+  bossM:  {jp:"MX-BM25 / REAPER",firstWave:30,hp:1500,attack:200,defense:20,growth:{hp:1,attack:1,defense:1},growthCurve:{hp:{base:1,perWave:1.7},attack:{base:1,perWave:1.4},defense:{base:0,perWave:0.3}},speed:150,attackSpeed:20,attackInterval:60,fireInterval:60,bulletSpeed:0,range:180,reward:5000,spawnWeight:"boss",interval:[2.00,3.00],stunResistance:150,damageType:"melee",basicAttack:{type:"melee",damage:1,range:48}}
 };
 
 const ENEMY_SPECIALS = {
@@ -417,7 +417,7 @@ const WAVE_DATA = [
   {wave:7,kind:"normal",compositions:["自爆包囲構築1"]},
   {wave:8,kind:"normal",compositions:["高速突破構築1","射撃型構築0"]},
   {wave:9,kind:"mass",compositions:["処理速度試験・序盤1"]},
-  {wave:10,kind:"boss",compositions:["重装ボス構築1","射撃ボス構築1","近接ボス構築1"],bossRandom:true},
+  {wave:10,kind:"normal",compositions:["中盤近接構築1"]},
   {wave:11,kind:"normal",compositions:["突破阻止構築1"]},
   {wave:12,kind:"normal",compositions:["中盤混成構築1"]},
   {wave:13,kind:"mass",compositions:["重装護衛構築1","防空突破構築1"]},
@@ -427,7 +427,7 @@ const WAVE_DATA = [
   {wave:17,kind:"normal",compositions:["終盤入口総合構築1"]},
   {wave:18,kind:"mass",compositions:["エリート護衛構築1","弾幕構築1"]},
   {wave:19,kind:"normal",compositions:["エリート前哨構築1"]},
-  {wave:20,kind:"boss",compositions:["重装ボス構築1","射撃ボス構築1","近接ボス構築1"],bossRandom:true},
+  {wave:20,kind:"normal",compositions:["エリート強襲構築1"]},
   {wave:21,kind:"mass",compositions:["終盤圧迫構築1","終盤弾幕構築1"]},
   {wave:22,kind:"normal",compositions:["決戦前哨構築1"]},
   {wave:23,kind:"mass",compositions:["最終防衛構築1"]},
