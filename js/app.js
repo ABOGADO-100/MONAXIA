@@ -56,7 +56,7 @@ const modSpecialLevels={nextWaveDouble:1,extraCandidates:1,reroll:1,appearanceUp
 function pickWeightedCategory(){const entries=Object.entries(MOD_WEIGHTS);let total=entries.reduce((s,[k,w])=>s+w,0),r=Math.random()*total;for(const [k,w] of entries){r-=w;if(r<=0)return k}return "STATUS";}
 function makeModificationChoices(count=4){const result=[];const seen=new Set();while(result.length<count){const category=pickWeightedCategory();const pool=MOD_CATEGORY[category].filter(k=>!seen.has(k)&&(k!=="revival"||!state.defense.revivalUsed));if(!pool.length)continue;const key=pool[Math.floor(Math.random()*pool.length)];seen.add(key);const level=key in MOD_VALUES?1+Math.floor(Math.random()*5):key in ABILITY_VALUES?1+Math.floor(Math.random()*5):1;result.push({key,level,category});}return result;}
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.sp=200;state.kills=0;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.shots=[];state.enemyProjectiles=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.abilities={shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0};state.defense={barrier:0,barrierActive:false,revivalLevel:0,revivalUsed:false};state.moveLeft=false;state.moveRight=false;state.walkSpeed=92;state.worldScroll=0;state.special={nextWaveDoubleTarget:0,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}};state.playerStats={...build.stats};state.runStartStats={...build.stats};for(const key of Object.keys(MOD_VALUES))modLevels[key]=0;state.waveConfig=null;state.phaseIndex=0;state.weapon="assault";state.weaponPurchasedThisWave=false;state.subweaponPurchasedWave=0;state.subweapon=null;state.heroWeaponCooldown=0;state.heroWeaponAmmo=heroMagazineCapacity();state.heroWeaponReload=0;state.dodgeCooldown=0;state.dodgeTimer=0;state.moveLeft=false;state.moveRight=false;state.worldScroll=0;state.dodgeTimer=0;state.hurtTimer=0;state.barrierTimer=0;state.aim={x:1,y:0};state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");$("statPanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
+function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.sp=200;state.kills=0;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.shots=[];state.enemyProjectiles=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.abilities={shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0};state.defense={barrier:0,barrierActive:false,revivalLevel:0,revivalUsed:false};state.moveLeft=false;state.moveRight=false;state.walkSpeed=92;state.moveVelocity=0;state.moveAccel=520;state.moveDecel=760;state.walkPhase=0;state.facing=1;state.worldScroll=0;state.special={nextWaveDoubleTarget:0,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}};state.playerStats={...build.stats};state.runStartStats={...build.stats};for(const key of Object.keys(MOD_VALUES))modLevels[key]=0;state.waveConfig=null;state.phaseIndex=0;state.weapon="assault";state.weaponPurchasedThisWave=false;state.subweaponPurchasedWave=0;state.subweapon=null;state.heroWeaponCooldown=0;state.heroWeaponAmmo=heroMagazineCapacity();state.heroWeaponReload=0;state.dodgeCooldown=0;state.dodgeTimer=0;state.moveLeft=false;state.moveRight=false;state.worldScroll=0;state.dodgeTimer=0;state.hurtTimer=0;state.barrierTimer=0;state.moveVelocity=0;state.walkPhase=0;state.facing=1;state.aim={x:1,y:0};state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");$("statPanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
 function showStory(i){
   if(i>=story.length){$("storyPanel").classList.add("hidden");return}
   const key="story.day"+String(i+1).padStart(2,"0");
@@ -475,7 +475,24 @@ for(const e of [...state.enemies]){
 if(state.dodgeCooldown>0)state.dodgeCooldown=Math.max(0,state.dodgeCooldown-dt);
 if(state.hurtTimer>0)state.hurtTimer=Math.max(0,state.hurtTimer-dt);
 if(state.barrierTimer>0)state.barrierTimer=Math.max(0,state.barrierTimer-dt);if(state.barrierTimer<=0)state.defense.barrierActive=false;
-if(state.moveLeft||state.moveRight){const dir=(state.moveRight?1:0)-(state.moveLeft?1:0);PLAYER.x=clamp(PLAYER.x+dir*state.walkSpeed*dt,48,Math.min(W-90,220));state.worldScroll+=dir*state.walkSpeed*dt*.22;}
+{
+  const inputDir=(state.moveRight?1:0)-(state.moveLeft?1:0);
+  const accel=inputDir!==0?state.moveAccel:state.moveDecel;
+  if(inputDir!==0){
+    state.moveVelocity+=inputDir*accel*dt;
+    state.moveVelocity=clamp(state.moveVelocity,-state.walkSpeed,state.walkSpeed);
+    state.facing=inputDir;
+  }else if(Math.abs(state.moveVelocity)>0){
+    const sign=Math.sign(state.moveVelocity);
+    state.moveVelocity=Math.max(0,Math.abs(state.moveVelocity)-accel*dt)*sign;
+  }
+  const previousX=PLAYER.x;
+  PLAYER.x=clamp(PLAYER.x+state.moveVelocity*dt,48,Math.min(W-90,220));
+  const actualDx=PLAYER.x-previousX;
+  state.worldScroll+=actualDx*.42;
+  if(Math.abs(state.moveVelocity)>3)state.walkPhase+=dt*(7+Math.abs(state.moveVelocity)/24);
+  else state.walkPhase+=dt*1.5;
+}
 if(state.dodgeTimer>0){
   const dodgeSpeed=64/.12;
   PLAYER.x+=state.dodgeDx*dodgeSpeed*dt;PLAYER.y+=state.dodgeDy*dodgeSpeed*dt;
@@ -541,14 +558,14 @@ function draw(){
 }
 function drawHero(x,y){
   const t=performance.now()/1000;
-  const moving=state.running&&(state.waveActive||state.firing||state.moveLeft||state.moveRight||state.dodgeTimer>0);
+  const moving=state.running&&(state.waveActive||state.firing||Math.abs(state.moveVelocity)>3||state.dodgeTimer>0);
   const hurt=state.hurtTimer>0;
   const barrier=state.defense.barrierActive;
   const dodge=state.dodgeTimer>0;
   const bob=moving?Math.sin(t*9)*1.1:Math.sin(t*2)*.3;
   const recoil=state.heroWeaponCooldown>0?2:0;
   const reloadProgress=state.heroWeaponReload>0?clamp(1-state.heroWeaponReload/weaponReloadSeconds(activeWeapon()),0,1):0;
-  const stride=moving?Math.sin(t*9)*1.2:0;
+  const stride=moving?Math.sin(state.walkPhase)*1.5:0;
   ctx.save();ctx.translate(x,y+bob);if(dodge)ctx.translate(state.dodgeDx*10,state.dodgeDy*10);
   // MONAXIA: enhanced human, approximately 17 years old. White clothing is the main visual identity;
   // armor is intentionally minimal and limited to small protective modules.
