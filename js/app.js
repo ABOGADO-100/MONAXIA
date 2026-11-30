@@ -56,7 +56,7 @@ const modSpecialLevels={nextWaveDouble:1,extraCandidates:1,reroll:1,appearanceUp
 function pickWeightedCategory(){const entries=Object.entries(MOD_WEIGHTS);let total=entries.reduce((s,[k,w])=>s+w,0),r=Math.random()*total;for(const [k,w] of entries){r-=w;if(r<=0)return k}return "STATUS";}
 function makeModificationChoices(count=4){const result=[];const seen=new Set();while(result.length<count){const category=pickWeightedCategory();const pool=MOD_CATEGORY[category].filter(k=>!seen.has(k)&&(k!=="revival"||!state.defense.revivalUsed));if(!pool.length)continue;const key=pool[Math.floor(Math.random()*pool.length)];seen.add(key);const level=key in MOD_VALUES?1+Math.floor(Math.random()*5):key in ABILITY_VALUES?1+Math.floor(Math.random()*5):1;result.push({key,level,category});}return result;}
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.sp=200;state.kills=0;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.shots=[];state.enemyProjectiles=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.abilities={shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0};state.defense={barrier:0,revivalLevel:0,revivalUsed:false};state.special={nextWaveDoubleTarget:0,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}};state.playerStats={...build.stats};state.runStartStats={...build.stats};for(const key of Object.keys(MOD_VALUES))modLevels[key]=0;state.waveConfig=null;state.phaseIndex=0;state.weapon="assault";state.weaponPurchasedThisWave=false;state.subweaponPurchasedWave=0;state.subweapon=null;state.heroWeaponCooldown=0;state.heroWeaponAmmo=heroMagazineCapacity();state.heroWeaponReload=0;state.aim={x:1,y:0};state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");$("statPanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
+function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.sp=200;state.kills=0;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.shots=[];state.enemyProjectiles=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.abilities={shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0};state.defense={barrier:0,revivalLevel:0,revivalUsed:false};state.special={nextWaveDoubleTarget:0,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}};state.playerStats={...build.stats};state.runStartStats={...build.stats};for(const key of Object.keys(MOD_VALUES))modLevels[key]=0;state.waveConfig=null;state.phaseIndex=0;state.weapon="assault";state.weaponPurchasedThisWave=false;state.subweaponPurchasedWave=0;state.subweapon=null;state.heroWeaponCooldown=0;state.heroWeaponAmmo=heroMagazineCapacity();state.heroWeaponReload=0;state.dodgeCooldown=0;state.dodgeTimer=0;state.hurtTimer=0;state.barrierTimer=0;state.aim={x:1,y:0};state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");$("statPanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
 function showStory(i){
   if(i>=story.length){$("storyPanel").classList.add("hidden");return}
   const key="story.day"+String(i+1).padStart(2,"0");
@@ -139,6 +139,13 @@ function fireHeroWeapon(){
   }
   if(state.heroWeaponAmmo<=0)state.heroWeaponReload=weaponReloadSeconds(w);
 }
+function dodge(){
+  if(!state.running||state.dodgeCooldown>0||state.dodgeTimer>0)return;
+  const len=Math.hypot(state.aim.x,state.aim.y)||1;
+  state.dodgeDx=state.aim.x/len;state.dodgeDy=state.aim.y/len;
+  state.dodgeTimer=.12;state.dodgeCooldown=.8;
+  flash("EVADE // HIGH SPEED");
+}
 function useSubweapon(){
   if(!state.subweapon||state.subweapon.ammo<=0)return flash("NO SUBWEAPON");
   const w=SUBWEAPONS[state.subweapon.key];
@@ -178,7 +185,7 @@ function hit(e,damage,splash,ignoreDefense=false){if(e.chargeInvulnerable)return
 if(splash)for(const o of state.enemies)if(o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<splash){const splashDamage=Math.max(1,damage*.35-o.defense);o.hp-=splashDamage;if(window.MONAXIA_FEATURES?.setDamage)window.MONAXIA_FEATURES.setDamage(splashDamage);state.particles.push({x:o.x,y:o.y,vx:(Math.random()-.5)*18,vy:(Math.random()-.5)*18,life:.1,hitSpark:true});}if(e.hp<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);state.sp+=Math.round(e.reward);state.kills++;if(state.abilities.onKillHeal>0)state.hp=Math.min(state.maxHp,state.hp+state.maxHp*state.abilities.onKillHeal/100);burst(e.x,e.y,e.type.startsWith("boss")?18:e.type.startsWith("elite")?12:7)}}
 function burst(x,y,n){for(let i=0;i<n;i++)state.particles.push({x,y,vx:(Math.random()-.5)*35,vy:(Math.random()-.5)*35,life:.3+Math.random()*.25})}
 function reloadSeconds(){const r=effectiveStat(state.playerStats.reload);return clamp(1.8*(50/r),.25,4);}
-function damagePlayer(raw,type){let damage=raw;const reduction=(type==="melee"?state.abilities.meleeReduction:state.abilities.shootReduction);damage*=1-reduction/100;if(state.defense.barrier>0&&type!=="slow"&&type!=="bossCharge"){state.defense.barrier--;flash("BARRIER // BLOCKED");return;}state.hp-=damage;flash("BASE DAMAGE -"+Math.ceil(damage));if(state.hp<=0){if(!state.defense.revivalUsed&&state.defense.revivalLevel>0){state.defense.revivalUsed=true;state.hp=state.maxHp*state.defense.revivalLevel/100;flash("REVIVAL // "+state.defense.revivalLevel+"% HP");}else endGame(false)}}
+function damagePlayer(raw,type){if(state.dodgeTimer>0)return;state.hurtTimer=.28;let damage=raw;const reduction=(type==="melee"?state.abilities.meleeReduction:state.abilities.shootReduction);damage*=1-reduction/100;if(state.defense.barrier>0&&type!=="slow"&&type!=="bossCharge"){state.defense.barrier--;state.barrierTimer=.35;flash("BARRIER // LEFT ARM DEPLOYED");return;}state.hp-=damage;flash("BASE DAMAGE -"+Math.ceil(damage));if(state.hp<=0){if(!state.defense.revivalUsed&&state.defense.revivalLevel>0){state.defense.revivalUsed=true;state.hp=state.maxHp*state.defense.revivalLevel/100;flash("REVIVAL // "+state.defense.revivalLevel+"% HP");}else endGame(false)}}
 function enemyAttackInterval(e){
   const d=window.MONAXIA_WAVES?.ENEMY_TYPES?.[e.type];
   if(!d)return 1;
@@ -458,6 +465,15 @@ for(const e of [...state.enemies]){
     damagePlayer(e.attack,melee?(e.type==="slow"?"slow":"melee"):"ranged");
     if(!state.running)return;
   }
+if(state.dodgeCooldown>0)state.dodgeCooldown=Math.max(0,state.dodgeCooldown-dt);
+if(state.hurtTimer>0)state.hurtTimer=Math.max(0,state.hurtTimer-dt);
+if(state.barrierTimer>0)state.barrierTimer=Math.max(0,state.barrierTimer-dt);
+if(state.dodgeTimer>0){
+  const dodgeSpeed=64/.12;
+  PLAYER.x+=state.dodgeDx*dodgeSpeed*dt;PLAYER.y+=state.dodgeDy*dodgeSpeed*dt;
+  PLAYER.x=clamp(PLAYER.x,28,W-28);PLAYER.y=clamp(PLAYER.y,32,H-32);
+  state.dodgeTimer=Math.max(0,state.dodgeTimer-dt);
+}
 updateHeroWeapon(dt);
 for(const s of [...state.shots]){
   if(s.type==="subRocket"&&s.target&&state.enemies.includes(s.target)){
@@ -518,11 +534,14 @@ function draw(){
 function drawHero(x,y){
   const t=performance.now()/1000;
   const moving=state.running&&(state.waveActive||state.firing);
+  const hurt=state.hurtTimer>0;
+  const barrier=state.barrierTimer>0;
+  const dodge=state.dodgeTimer>0;
   const bob=moving?Math.sin(t*9)*1.1:Math.sin(t*2)*.3;
   const recoil=state.heroWeaponCooldown>0?2:0;
   const reloadProgress=state.heroWeaponReload>0?clamp(1-state.heroWeaponReload/weaponReloadSeconds(activeWeapon()),0,1):0;
   const stride=moving?Math.sin(t*9)*1.2:0;
-  ctx.save();ctx.translate(x,y+bob);
+  ctx.save();ctx.translate(x,y+bob);if(dodge)ctx.translate(state.dodgeDx*10,state.dodgeDy*10);
   // MONAXIA: enhanced human, approximately 17 years old. White clothing is the main visual identity;
   // armor is intentionally minimal and limited to small protective modules.
   ctx.fillStyle="#39a96b";ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(0,0,19+Math.sin(t*3)*1.2,0,Math.PI*2);ctx.strokeStyle="#39a96b";ctx.stroke();ctx.globalAlpha=1;
@@ -534,7 +553,7 @@ function drawHero(x,y){
   ctx.fillRect(-9,-10,3,7);ctx.fillRect(7,-10,3,8);
   ctx.fillRect(8,-17,4,3);ctx.fillRect(11,-15,3,3);
   ctx.fillStyle="#f2c9ad";ctx.fillRect(-3,-16,6,7);
-  ctx.fillStyle="#102033";ctx.fillRect(-2,-14,1,1);ctx.fillRect(1,-14,1,1);
+  ctx.fillStyle="#102033";if(!hurt){ctx.fillRect(-2,-14,1,1);ctx.fillRect(1,-14,1,1)}else{ctx.fillRect(-2,-13,1,1);ctx.fillRect(1,-13,1,1);ctx.fillRect(-3,-15,2,1);ctx.fillRect(1,-15,2,1)}
   ctx.fillStyle="#1e78d7";ctx.fillRect(-4,-10,8,2);
 
   // White clothing: a simple fitted jacket/tunic and trousers, not powered armor.
@@ -549,11 +568,20 @@ function drawHero(x,y){
   ctx.fillStyle="#dbe6ed";ctx.fillRect(-6,14,5,3);ctx.fillRect(1,14,5,3);
 
   // Arms follow the aim direction while retaining a lightweight human silhouette.
+  // On hit, the face closes its eyes and the pose recoils; barrier deployment pushes the left arm forward.
+
   const ax=state.aim.x,ay=state.aim.y;
   const px=-ay*2.2,py=ax*2.2;
   ctx.save();ctx.translate(px,py);
-  ctx.fillStyle="#ffffff";ctx.fillRect(-10,-3,3,9);ctx.fillRect(7,-3,3,9);
-  ctx.fillStyle="#dbe6ed";ctx.fillRect(-11,4,3,2);ctx.fillRect(8,4,3,2);
+  if(barrier){
+    ctx.fillStyle="#ffffff";ctx.fillRect(-14,-4,3,10);
+    ctx.fillStyle="#dbe6ed";ctx.fillRect(-15,5,3,2);
+    ctx.strokeStyle="#39a96b";ctx.globalAlpha=.55+.25*Math.sin(t*24);ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(-18,1,12,Math.PI*.55,Math.PI*1.45);ctx.stroke();ctx.globalAlpha=1;
+  }else{
+    ctx.fillStyle="#ffffff";ctx.fillRect(-10,-3,3,9);ctx.fillRect(7,-3,3,9);
+    ctx.fillStyle="#dbe6ed";ctx.fillRect(-11,4,3,2);ctx.fillRect(8,4,3,2);
+  }
   ctx.restore();
 
   // White trousers and small protective boots.
@@ -562,7 +590,7 @@ function drawHero(x,y){
   ctx.fillStyle="#c7d3dc";ctx.fillRect(-6+stride,16,5,2);ctx.fillRect(1-stride,16,5,2);
 
   // Enhancement interface / reactor and weapon.
-  ctx.fillStyle="#39a96b";ctx.globalAlpha=.4+.25*Math.sin(t*12);ctx.fillRect(-2,6,4,3);ctx.globalAlpha=1;
+  ctx.fillStyle="#39a96b";ctx.globalAlpha=.4+.25*Math.sin(t*12);ctx.fillRect(-2,6,4,3);ctx.globalAlpha=1;if(hurt){ctx.fillStyle="#d94b4b";ctx.globalAlpha=.35+.2*Math.sin(t*30);ctx.fillRect(-10,-2,20,2);ctx.globalAlpha=1;}
   ctx.strokeStyle="#39a96b";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(ax*22,ay*22);ctx.stroke();
   ctx.fillStyle="#f0c84b";ctx.fillRect(7+recoil,-1,9,2);
   ctx.fillStyle="#ffffff";ctx.fillRect(14+recoil,-2,4,3);
@@ -621,7 +649,7 @@ canvas.addEventListener("pointerdown",ev=>{
 canvas.addEventListener("pointerup",()=>state.firing=false);
 canvas.addEventListener("pointercancel",()=>state.firing=false);
 canvas.addEventListener("pointerleave",()=>state.firing=false);
-$("useSubweaponBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)useSubweapon()});
+$("useSubweaponBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)useSubweapon()});\n$("dodgeBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)dodge()});
 $("fireBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)state.firing=true});
 $("fireBtn").addEventListener("pointerup",()=>state.firing=false);
 $("fireBtn").addEventListener("pointercancel",()=>state.firing=false);
