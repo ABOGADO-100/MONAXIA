@@ -487,7 +487,7 @@ if(state.waveActive){state.phaseElapsed+=dt;state.hp=Math.min(state.maxHp,state.
 for(const e of [...state.enemies]){
   const now=performance.now()/1000;
   if(e.stunUntil&&now<e.stunUntil)continue;
-  if(e.burnUntil&&now<e.burnUntil){e.burnTick=(e.burnTick||0)+dt;if(e.burnTick>=.5){e.burnTick=0;e.hp-=Math.max(1,e.burnDamage-e.defense*.25);if(e.hp<=0){hit(e,0,0);continue}}}
+  if(e.burnUntil&&now<e.burnUntil){e.burnTick=(e.burnTick||0)+dt;if(e.burnTick>=.5){e.burnTick=0;e.hp-=Math.max(1,e.burnDamage-e.defense*.25);if(e.hp<=0){defeatEnemy(e);continue}}}
   if(e.selfDestructTimer!==null&&e.selfDestructTimer!==undefined){
     e.selfDestructTimer-=dt;
     if(e.selfDestructTimer<=0){
