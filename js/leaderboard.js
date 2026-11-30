@@ -76,15 +76,19 @@ function open(){
 function close(){$("leaderboardPanel")?.classList.add("hidden")}
 function onResult(result){
   lastResult=result;
+  const submitButton=$("leaderboardSubmit");if(submitButton)submitButton.disabled=result?.mode!=="endless";
   const input=$("leaderboardName");
   if(input&&!input.value)input.value=localStorage.getItem(KEY)||"";
 }
 function init(){
   $("leaderboardBtn")?.addEventListener("click",open);
+  $("menuLeaderboardBtn")?.addEventListener("click",open);
+  $("resultLeaderboardBtn")?.addEventListener("click",open);
   $("leaderboardClose")?.addEventListener("click",close);
   $("leaderboardRefresh")?.addEventListener("click",fetchScores);
   $("leaderboardSubmit")?.addEventListener("click",submit);
   $("leaderboardName")?.addEventListener("keydown",e=>{if(e.key==="Enter")submit()});
+  const submitButton=$("leaderboardSubmit");if(submitButton)submitButton.disabled=true;
   window.MONAXIA_LEADERBOARD={open,close,onResult,fetchScores,submit,enabled};
 }
 document.addEventListener("DOMContentLoaded",init);
