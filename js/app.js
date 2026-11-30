@@ -1,5 +1,14 @@
 (()=>{"use strict";
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;
+const PIXEL_SPRITES={};
+[
+  ["background","city-background.svg"],
+  ["hero","hero.svg"],
+  ["small","enemy-kamikaze.svg"],["medium","enemy-kamikaze.svg"],["large","enemy-heavy.svg"],
+  ["ground","enemy-rifle.svg"],["slow","enemy-heavy.svg"],["fast","enemy-fast.svg"],
+  ["air","enemy-air.svg"],["heavy","enemy-heavy.svg"],["eliteS","enemy-elite.svg"],["eliteM","enemy-fast.svg"],
+  ["bossH","enemy-bossH.svg"],["bossS","enemy-bossS.svg"],["bossM","enemy-bossM.svg"]
+].forEach(([key,file])=>{const image=new Image();image.src="assets/pixel/"+file;PIXEL_SPRITES[key]=image;});
 const W=canvas.width,H=canvas.height;const PLAYER_RIGHT_WALL=Math.min(W-90,220);const PLAYER={x:48,y:135};
 const path=[{x:W+24,y:135},{x:430,y:135},{x:360,y:135},{x:290,y:135},{x:220,y:135},{x:150,y:135},{x:90,y:135},{x:48,y:135}];
 const STARTING_BUILDS={
@@ -47,7 +56,7 @@ const modSpecialLevels={nextWaveDouble:1,extraCandidates:1,reroll:1,appearanceUp
 function pickWeightedCategory(){const entries=Object.entries(MOD_WEIGHTS);let total=entries.reduce((s,[k,w])=>s+w,0),r=Math.random()*total;for(const [k,w] of entries){r-=w;if(r<=0)return k}return "STATUS";}
 function makeModificationChoices(count=4){const result=[];const seen=new Set();while(result.length<count){const category=pickWeightedCategory();const pool=MOD_CATEGORY[category].filter(k=>!seen.has(k)&&(k!=="revival"||!state.defense.revivalUsed));if(!pool.length)continue;const key=pool[Math.floor(Math.random()*pool.length)];seen.add(key);const level=key in MOD_VALUES?1+Math.floor(Math.random()*5):key in ABILITY_VALUES?1+Math.floor(Math.random()*5):1;result.push({key,level,category});}return result;}
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.sp=200;state.kills=0;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.shots=[];state.enemyProjectiles=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.abilities={shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0};state.defense={barrier:0,barrierActive:false,revivalLevel:0,revivalUsed:false};state.moveLeft=false;state.moveRight=false;state.walkSpeed=92;state.moveVelocity=0;state.moveAccel=520;state.moveDecel=760;state.walkPhase=0;state.facing=1;state.focusPaused=false;state.worldScroll=0;state.special={nextWaveDoubleTarget:0,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}};state.playerStats={...build.stats};state.runStartStats={...build.stats};for(const key of Object.keys(MOD_VALUES))modLevels[key]=0;state.waveConfig=null;state.phaseIndex=0;state.weapon="assault";state.weaponPurchasedThisWave=false;state.subweaponPurchasedWave=0;state.subweapon=null;state.heroWeaponCooldown=0;state.heroWeaponAmmo=heroMagazineCapacity();state.heroWeaponReload=0;state.dodgeCooldown=0;state.dodgeTimer=0;state.moveLeft=false;state.moveRight=false;state.worldScroll=0;state.dodgeTimer=0;state.hurtTimer=0;state.barrierTimer=0;state.rearThreatCooldown=0;state.rearThreatCount=0;state.hitStop=0;state.screenShake=0;state.knockbackX=0;state.knockbackY=0;state.hitInvuln=0;state.moveVelocity=0;state.walkPhase=0;state.facing=1;state.focusPaused=false;state.aim={x:1,y:0};state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");$("statPanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
+function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.sp=200;state.kills=0;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.shots=[];state.enemyProjectiles=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.abilities={shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0};state.defense={barrier:0,barrierActive:false,revivalLevel:0,revivalUsed:false};state.moveLeft=false;state.moveRight=false;state.walkSpeed=92;state.moveVelocity=0;state.moveAccel=520;state.moveDecel=760;state.walkPhase=0;state.facing=1;state.focusPaused=false;state.worldScroll=0;state.special={nextWaveDoubleTarget:0,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}};state.playerStats={...build.stats};state.runStartStats={...build.stats};for(const key of Object.keys(MOD_VALUES))modLevels[key]=0;state.waveConfig=null;state.phaseIndex=0;state.weapon="assault";state.weaponPurchasedThisWave=false;state.subweaponPurchasedWave=0;state.subweapon=null;state.heroWeaponCooldown=0;state.heroWeaponAmmo=heroMagazineCapacity();state.heroWeaponReload=0;state.dodgeCooldown=0;state.dodgeTimer=0;state.moveLeft=false;state.moveRight=false;state.worldScroll=0;state.dodgeTimer=0;state.hurtTimer=0;state.barrierTimer=0;state.rearThreatCooldown=0;state.rearThreatCount=0;state.hitStop=0;state.screenShake=0;state.knockbackX=0;state.knockbackY=0;state.hitInvuln=0;state.moveVelocity=0;state.walkPhase=0;state.facing=1;state.focusPaused=false;state.aim={x:1,y:0};state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");$("upgradeView").classList.remove("hidden");$("shopView").classList.add("hidden");$("statPanel").classList.add("hidden");$("settingsPanel").classList.add("hidden");$("resultPanel").classList.add("hidden");$("leaderboardPanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
 function showStory(i){
   if(i>=story.length){$("storyPanel").classList.add("hidden");return}
   const key="story.day"+String(i+1).padStart(2,"0");
@@ -475,10 +484,84 @@ function updateEnemyAttacks(dt){
 function weaponReloadSeconds(w){const r=effectiveStat(state.playerStats.reload);return clamp(w.reload*(50/r),.3,5);}
 function applyAbility(key,level){const value=ABILITY_VALUES[key]?.[level]??0;if(key in state.abilities)state.abilities[key]=Math.max(state.abilities[key],value);else if(key==="barrier")state.defense.barrier=Math.min(3,state.defense.barrier+level);else if(key==="revival")state.defense.revivalLevel=Math.max(state.defense.revivalLevel,value);else if(key==="nextWaveDouble")state.special.nextWaveDoubleTarget=state.wave+1;else if(key==="extraCandidates")state.special.extraCandidates=true;else if(key==="reroll")state.special.rerollUsed=0;else if(key==="appearanceUp")state.special.appearanceAdjustments.STATUS+=5;else if(key==="appearanceDown")state.special.appearanceAdjustments.ABILITY-=5;}
 function currentLevelFor(key){return modLevels[key]||0;}
-function showUpgrades(){const box=$("upgradeChoices");box.innerHTML="";const doubleNow=state.special.nextWaveDoubleTarget===state.wave;const count=doubleNow?2:(state.special.extraCandidates?5:4);makeModificationChoices(count).forEach(u=>{const current=currentLevelFor(u.key);const effectiveLevel=keyIsStatus(u.key)?(u.level===current?Math.min(5,current+1):Math.max(current,u.level)):u.level;const value=keyIsStatus(u.key)?MOD_VALUES[u.key][effectiveLevel]:ABILITY_VALUES[u.key]?.[effectiveLevel]??u.level;const b=document.createElement("button");b.className="upgrade-choice";const suffix=keyIsStatus(u.key)?"+"+value:""+abilityDisplay(u.key,value);b.innerHTML="<b>"+MOD_NAMES[u.key]+" / Lv."+u.level+"</b><span>"+(keyIsStatus(u.key)?"現在 Lv."+current+" → 取得後 Lv."+effectiveLevel:"取得効果")+"</span><em>"+suffix+"</em>";b.addEventListener("click",()=>applyUpgrade(u));box.appendChild(b)});if(state.special.rerollUsed<5){const rb=document.createElement("button");rb.className="upgrade-utility";const cost=100*Math.pow(2,state.special.rerollUsed);rb.textContent="REROLL // "+cost+" SP";rb.addEventListener("click",()=>{if(state.sp<cost)return flash("SP不足");state.sp-=cost;state.special.rerollUsed++;showUpgrades()});box.appendChild(rb);} $("upgradeSub").textContent="WAVE "+state.wave+" CLEAR // SELECT 1 / "+count;$("upgradePanel").classList.remove("hidden")}
+function showUpgrades(){
+  $("shopView").classList.add("hidden");
+  $("upgradeView").classList.remove("hidden");
+  const box=$("upgradeChoices"),utility=$("upgradeUtility");
+  box.innerHTML="";utility.innerHTML="";
+  const doubleNow=state.special.nextWaveDoubleTarget===state.wave;
+  const count=doubleNow?2:(state.special.extraCandidates?5:4);
+  makeModificationChoices(count).forEach(u=>{
+    const current=currentLevelFor(u.key);
+    const effectiveLevel=keyIsStatus(u.key)?(u.level===current?Math.min(5,current+1):Math.max(current,u.level)):u.level;
+    const value=keyIsStatus(u.key)?MOD_VALUES[u.key][effectiveLevel]:ABILITY_VALUES[u.key]?.[effectiveLevel]??u.level;
+    const b=document.createElement("button");
+    b.className="upgrade-choice";
+    const suffix=keyIsStatus(u.key)?"+"+value:""+abilityDisplay(u.key,value);
+    b.innerHTML="<b>"+MOD_NAMES[u.key]+" / Lv."+u.level+"</b><span>"+(keyIsStatus(u.key)?"現在 Lv."+current+" → 取得後 Lv."+effectiveLevel:"取得効果")+"</span><em>"+suffix+"</em>";
+    b.addEventListener("click",()=>applyUpgrade(u));
+    box.appendChild(b);
+  });
+  if(state.special.rerollUsed<5){
+    const rb=document.createElement("button");
+    rb.className="upgrade-utility";
+    const cost=100*Math.pow(2,state.special.rerollUsed);
+    rb.textContent="REROLL // "+cost+" SP";
+    rb.disabled=state.sp<cost;
+    rb.addEventListener("click",()=>{
+      if(state.sp<cost)return flash("SP不足");
+      state.sp-=cost;state.special.rerollUsed++;showUpgrades();
+    });
+    utility.appendChild(rb);
+  }
+  $("upgradeSub").textContent="WAVE "+state.wave+" CLEAR // SELECT 1 / "+count;
+  $("upgradePanel").classList.remove("hidden");
+  updateHUD();
+}
+function openShop(){
+  if($("upgradePanel").classList.contains("hidden"))return;
+  $("upgradeView").classList.add("hidden");
+  $("shopView").classList.remove("hidden");
+  renderShop();
+}
+function closeShop(){
+  $("shopView").classList.add("hidden");
+  $("upgradeView").classList.remove("hidden");
+}
+function renderShop(){
+  const weaponList=$("shopWeaponList"),subList=$("shopSubweaponList");
+  weaponList.innerHTML="";subList.innerHTML="";
+  $("shopSp").textContent=Math.floor(state.sp);
+  $("shopMessage").textContent="";
+  const weaponNames={assault:"アサルトライフル",smg:"サブマシンガン",machine:"機関銃",shotgun:"ショットガン"};
+  const weaponDescriptions={assault:"標準的なバランス型",smg:"高い連射力と機動性",machine:"大容量マガジンと制圧力",shotgun:"近距離で高い瞬間火力"};
+  Object.entries(WEAPONS).forEach(([key,w])=>{
+    const b=document.createElement("button");
+    const equipped=state.weapon===key;
+    const locked=state.weaponPurchasedThisWave&&!equipped;
+    b.className="shop-item"+(equipped?" equipped":"");
+    b.disabled=equipped||locked||state.sp<w.cost;
+    b.innerHTML="<span class='shop-item-copy'><b>"+weaponNames[key]+"</b><small>"+weaponDescriptions[key]+"</small></span><strong>"+w.cost+" SP</strong><span class='shop-buy-label'>"+(equipped?"装備中":locked?"購入済み":state.sp<w.cost?"SP不足":"購入")+"</span>";
+    b.addEventListener("click",()=>{purchaseWeapon(key);renderShop()});
+    weaponList.appendChild(b);
+  });
+  const subNames={rocket:"多連装ロケットランチャー",pile:"パイルバンカー",beam:"照射ビーム砲"};
+  const subDescriptions={rocket:"複数目標を追尾するロケット",pile:"近距離の敵に大ダメージ",beam:"前方へ高出力ビームを照射"};
+  const subAvailable=state.wave>0&&state.wave%5===0&&state.subweaponPurchasedWave!==state.wave;
+  Object.entries(SUBWEAPONS).forEach(([key,w])=>{
+    const b=document.createElement("button");
+    const locked=!subAvailable;
+    b.className="shop-item";
+    b.disabled=locked||state.sp<w.cost;
+    b.innerHTML="<span class='shop-item-copy'><b>"+subNames[key]+"</b><small>"+subDescriptions[key]+"</small></span><strong>"+w.cost+" SP</strong><span class='shop-buy-label'>"+(state.subweaponPurchasedWave===state.wave?"購入済み":locked?"5Wごと":state.sp<w.cost?"SP不足":"購入")+"</span>";
+    b.addEventListener("click",()=>{purchaseSubweapon(key);renderShop()});
+    subList.appendChild(b);
+  });
+  $("shopMessage").textContent=subAvailable?"サブウェポンはこのウェーブのショップで1つ購入できます。":"サブウェポンは5ウェーブごとに1つ購入できます。";
+}
 function keyIsStatus(key){return key in MOD_VALUES}
 function abilityDisplay(key,value){if(["shootReduction","meleeReduction","hpRegen","onKillHeal","critRate","critDamage"].includes(key))return "+"+value+"%";if(key==="penetration"||key==="burn"||key==="stun"||key==="barrier")return "+"+value;if(key==="revival")return "復活時HP "+value+"%";return "有効";}
-function applyUpgrade(mod){const current=modLevels[mod.key]||0;if(keyIsStatus(mod.key)){const maxLevel=mod.key==="magazine"?3:5;if(mod.level===current)modLevels[mod.key]=Math.min(maxLevel,current+1);else if(mod.level>current)modLevels[mod.key]=mod.level;else return flash("LOWER LEVEL // NO CHANGE");}else{applyAbility(mod.key,mod.level);}const oldMax=state.maxHp;rebuildPlayerStats();if(mod.key==="hp")state.hp=Math.min(state.maxHp,state.hp+(state.maxHp-oldMax));state.enhance++;updateHUD();$("statPanel").classList.add("hidden");$("upgradePanel").classList.add("hidden");flash("MOD INSTALLED // "+MOD_NAMES[mod.key]+" Lv."+modLevels[mod.key]);if(state.mode==="story"){if(state.wave>=5){endGame(true);return}showStory(state.wave)}}
+function applyUpgrade(mod){const current=modLevels[mod.key]||0;if(keyIsStatus(mod.key)){const maxLevel=mod.key==="magazine"?3:5;if(mod.level===current)modLevels[mod.key]=Math.min(maxLevel,current+1);else if(mod.level>current)modLevels[mod.key]=mod.level;else return flash("LOWER LEVEL // NO CHANGE");}else{applyAbility(mod.key,mod.level);}const oldMax=state.maxHp;rebuildPlayerStats();if(mod.key==="hp")state.hp=Math.min(state.maxHp,state.hp+(state.maxHp-oldMax));state.enhance++;updateHUD();$("statPanel").classList.add("hidden");$("shopView").classList.add("hidden");$("upgradePanel").classList.add("hidden");$("upgradeView").classList.remove("hidden");flash("MOD INSTALLED // "+MOD_NAMES[mod.key]+" Lv."+modLevels[mod.key]);if(state.mode==="story"){if(state.wave>=5){endGame(true);return}showStory(state.wave)}}
 function update(dt){if(!state.running)return;if(state.hitStop>0){state.hitStop=Math.max(0,state.hitStop-dt);state.screenShake=Math.max(0,state.screenShake-dt*1.8);return;}
 if(state.waveActive){state.phaseElapsed+=dt;state.hp=Math.min(state.maxHp,state.hp+state.maxHp*(state.abilities.hpRegen/100)*dt);const next=state.phaseQueue[0];if(next&&state.enemies.length<state.maxSimultaneous&&state.phaseElapsed>=next.at){spawnEnemy(next.enemy);state.phaseQueue.shift()}if(!next&&state.enemies.length===0){const nextPhase=state.phaseIndex+1;const hasNext=state.waveConfig&&state.waveConfig.compositions.some(name=>window.MONAXIA_WAVES.COMPOSITIONS[name].phases[nextPhase]);if(hasNext){state.phaseIndex=nextPhase;beginPhase()}else{state.waveActive=false;state.sp+=Math.round((25+state.wave*8));flash("WAVE CLEAR // ENHANCEMENT READY");showUpgrades()}}}
 for(const e of [...state.enemies]){
@@ -568,22 +651,29 @@ function draw(){
   const scroll=state.worldScroll||0;
   ctx.fillStyle="#f2f6f9";ctx.fillRect(0,0,W,H);
   const shake=state.screenShake>0?state.screenShake*18:0;ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
-  // Layered city parallax: the world moves with MONAXIA, while distant layers drift more slowly.
-  const layers=[{step:58,speed:.16,base:18,amp:18},{step:43,speed:.28,base:27,amp:24},{step:31,speed:.42,base:34,amp:30}];
-  for(let layer=0;layer<layers.length;layer++){
-    const cfg=layers[layer];
-    for(let i=-2;i<Math.ceil(W/cfg.step)+2;i++){
-      const x=i*cfg.step-((scroll*cfg.speed)%cfg.step);
-      const h=cfg.base+((i*17+layer*23)%cfg.amp);
-      ctx.fillStyle=layer===0?"#e2ebf1":layer===1?"#d5e2ea":"#cbdbe5";
-      ctx.fillRect(x,118-h,cfg.step-5,h);
-      if(layer>0){ctx.fillStyle=layer===1?"#f0c84b":"#b9ddff";if(Math.sin(t*(1.1+layer*.25)+i)>0)ctx.fillRect(x+7,123-h,3,2);}
+  // MONAXIA pixel-art environment. The SVG is a true pixel-clustered background;
+  // the procedural skyline remains as a fallback while the image is loading.
+  const bg=PIXEL_SPRITES.background;
+  if(bg&&bg.complete&&bg.naturalWidth){
+    const bgOffset=(scroll*.12)%W;
+    ctx.drawImage(bg,-bgOffset,0,W,H);
+    ctx.drawImage(bg,W-bgOffset,0,W,H);
+  }else{
+    const layers=[{step:58,speed:.16,base:18,amp:18},{step:43,speed:.28,base:27,amp:24},{step:31,speed:.42,base:34,amp:30}];
+    for(let layer=0;layer<layers.length;layer++){
+      const cfg=layers[layer];
+      for(let i=-2;i<Math.ceil(W/cfg.step)+2;i++){
+        const x=i*cfg.step-((scroll*cfg.speed)%cfg.step);
+        const h=cfg.base+((i*17+layer*23)%cfg.amp);
+        ctx.fillStyle=layer===0?"#e2ebf1":layer===1?"#d5e2ea":"#cbdbe5";
+        ctx.fillRect(x,118-h,cfg.step-5,h);
+        if(layer>0){ctx.fillStyle=layer===1?"#f0c84b":"#b9ddff";if(Math.sin(t*(1.1+layer*.25)+i)>0)ctx.fillRect(x+7,123-h,3,2);}
+      }
     }
+    for(let x=0;x<W;x+=16){const sx=x-(scroll%32);ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(sx,126,8,H-126)}
+    ctx.fillStyle="#c7d9e5";
+    for(let i=0;i<18;i++){const x=((i*73-scroll*.55)%W+W)%W,y=(i*47)%H;ctx.fillRect(x,y,18,2)}
   }
-  // Foreground road texture follows the playable movement.
-  for(let x=0;x<W;x+=16){const sx=x-(scroll%32);ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(sx,126,8,H-126)}
-  ctx.fillStyle="#c7d9e5";
-  for(let i=0;i<18;i++){const x=((i*73-scroll*.55)%W+W)%W,y=(i*47)%H;ctx.fillRect(x,y,18,2)}
   // Right-side incoming indicators: enemies outside the viewport are telegraphed without revealing their exact position.
   const incomingEnemies=state.enemies.filter(e=>e.x>W);
   ctx.globalAlpha=.5+.15*Math.sin(t*2);
@@ -644,6 +734,21 @@ function drawHero(x,y){
   const reloadProgress=state.heroWeaponReload>0?clamp(1-state.heroWeaponReload/weaponReloadSeconds(activeWeapon()),0,1):0;
   const stride=moving?Math.sin(state.walkPhase)*1.5:0;
   ctx.save();ctx.translate(x,y+bob);if(dodge)ctx.translate(state.dodgeDx*10,state.dodgeDy*10);
+  const heroSprite=PIXEL_SPRITES.hero;
+  if(heroSprite&&heroSprite.complete&&heroSprite.naturalWidth){
+    if(state.aim.x<-.15)ctx.scale(-1,1);
+    ctx.drawImage(heroSprite,-16,-22,34,44);
+    if(barrier){
+      ctx.strokeStyle="#39a96b";ctx.globalAlpha=.55+.25*Math.sin(t*24);ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(-17,0,16,Math.PI*.55,Math.PI*1.45);ctx.stroke();ctx.globalAlpha=1;
+    }
+    if(hurt){ctx.globalAlpha=.35+.2*Math.sin(t*30);ctx.fillStyle="#d94b4b";ctx.fillRect(-15,-21,30,40);ctx.globalAlpha=1;}
+    if(state.heroWeaponReload>0){
+      ctx.fillStyle="#1e78d7";ctx.fillRect(-8,-27,16,2);
+      ctx.fillStyle="#39a96b";ctx.fillRect(-8,-27,16*reloadProgress,2);
+    }
+    ctx.restore();return;
+  }
   // MONAXIA: enhanced human, approximately 17 years old. White clothing is the main visual identity;
   // armor is intentionally minimal and limited to small protective modules.
   ctx.fillStyle="#39a96b";ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(0,0,19+Math.sin(t*3)*1.2,0,Math.PI*2);ctx.strokeStyle="#39a96b";ctx.stroke();ctx.globalAlpha=1;
@@ -736,6 +841,18 @@ function drawEnemy(e){
     const warningColor=e.attackWindupType==="melee"||e.swordWarning||e.thrustWarning||e.bossThrustWarning||e.chargeWarning||e.swordComboWarning||e.selfDestructTimer!==null&&e.selfDestructTimer!==undefined?"#d94b4b":"#f0c84b";
     ctx.save();ctx.globalAlpha=.55+.35*pulse;ctx.fillStyle=warningColor;ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText("!",e.x,e.y-12);ctx.restore();
   }
+  const enemySprite=PIXEL_SPRITES[e.type]||PIXEL_SPRITES.ground;
+  if(enemySprite&&enemySprite.complete&&enemySprite.naturalWidth){
+    const boss=e.type.startsWith("boss"),heavy=e.type==="heavy"||e.type==="large";
+    const width=boss?43:heavy?29:e.type==="air"?24:22;
+    const height=boss?39:heavy?31:e.type==="air"?17:26;
+    const hpRatio=clamp(e.hp/e.maxHp,0,1);
+    ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.passedPlayer?1:-1,1);
+    ctx.drawImage(enemySprite,-width/2,-height/2,width,height);
+    ctx.fillStyle="#102033";ctx.fillRect(-width/2,-height/2-5,width,2);
+    ctx.fillStyle="#39a96b";ctx.fillRect(-width/2,-height/2-5,width*hpRatio,2);
+    ctx.restore();return;
+  }
   const s=7+(e.type.startsWith("boss")?6:e.type.startsWith("elite")?3:e.type==="heavy"?2:0);
   ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.passedPlayer?1:-1,1);
   ctx.fillStyle=e.armored?"#60798a":"#eef4f8";ctx.strokeStyle="#102033";ctx.lineWidth=1.5;
@@ -752,7 +869,7 @@ function drawShot(s){
   ctx.fillStyle=s.type==="hero"?activeWeapon().color:"#f0c84b";
   ctx.fillRect(s.x|0,s.y|0,s.type==="subRocket"?5:3,s.type==="subRocket"?5:3);
 }
-function updateHUD(){$("gold").textContent=Math.floor(state.sp);$("hp").textContent=Math.max(0,Math.ceil(state.hp));$("wave").textContent=state.wave;const incoming=state.enemies.filter(e=>e.x>W).length+state.phaseQueue.filter(e=>e.at>=state.phaseElapsed).length;$("incoming").textContent=incoming;$("enhanceLevel").textContent=activeWeapon().short+" // "+state.heroWeaponAmmo+"/"+heroMagazineCapacity()+" // SP "+Math.floor(state.sp)}function flash(text){$("message").textContent=text;$("message").classList.remove("hidden");clearTimeout(flash.timer);flash.timer=setTimeout(()=>$("message").classList.add("hidden"),1300)}
+function updateHUD(){$("gold").textContent=Math.floor(state.sp);$("hp").textContent=Math.max(0,Math.ceil(state.hp));$("wave").textContent=state.wave;const incoming=state.enemies.filter(e=>e.x>W).length+state.phaseQueue.filter(e=>e.at>=state.phaseElapsed).length;$("incoming").textContent=incoming;$("shopSp").textContent=Math.floor(state.sp);$("useSubweaponBtn").disabled=!state.subweapon||state.subweapon.ammo<=0;$("useSubweaponBtn").classList.toggle("unavailable",!state.subweapon||state.subweapon.ammo<=0);$("barrierBtn").disabled=state.defense.barrier<=0;$("barrierBtn").classList.toggle("unavailable",state.defense.barrier<=0)}function flash(text){$("message").textContent=text;$("message").classList.remove("hidden");clearTimeout(flash.timer);flash.timer=setTimeout(()=>$("message").classList.add("hidden"),1300)}
 function endGame(win){state.running=false;state.waveActive=false;$("upgradePanel").classList.add("hidden");$("gameOver").classList.add("hidden");if(window.MONAXIA_FEATURES?.result)window.MONAXIA_FEATURES.result(win?"clear":"defeat");}
 function point(ev){const r=canvas.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
 window.addEventListener("keydown",ev=>{if(ev.key==="ArrowLeft"||ev.key==="a")state.moveLeft=true;if(ev.key==="ArrowRight"||ev.key==="d")state.moveRight=true;});window.addEventListener("keyup",ev=>{if(ev.key==="ArrowLeft"||ev.key==="a")state.moveLeft=false;if(ev.key==="ArrowRight"||ev.key==="d")state.moveRight=false;});function pauseForFocusLoss(){if(!state.running)return;state.focusPaused=true;state.moveLeft=false;state.moveRight=false;state.firing=false;state.last=performance.now();}function resumeFromFocus(){if(!state.focusPaused)return;state.focusPaused=false;state.last=performance.now();flash("SYSTEM // RESUME");}window.addEventListener("blur",pauseForFocusLoss);window.addEventListener("focus",resumeFromFocus);document.addEventListener("visibilitychange",()=>document.hidden?pauseForFocusLoss():resumeFromFocus());
@@ -769,7 +886,31 @@ canvas.addEventListener("pointerdown",ev=>{
 canvas.addEventListener("pointerup",()=>state.firing=false);
 canvas.addEventListener("pointercancel",()=>state.firing=false);
 canvas.addEventListener("pointerleave",()=>state.firing=false);
-$("useSubweaponBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)useSubweapon()});$("moveLeftBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running){state.moveLeft=true;ev.currentTarget.setPointerCapture?.(ev.pointerId)}});$("moveLeftBtn").addEventListener("pointerup",ev=>{state.moveLeft=false;ev.currentTarget.releasePointerCapture?.(ev.pointerId)});$("moveLeftBtn").addEventListener("pointercancel",()=>state.moveLeft=false);$("moveLeftBtn").addEventListener("lostpointercapture",()=>state.moveLeft=false);$("moveRightBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running){state.moveRight=true;ev.currentTarget.setPointerCapture?.(ev.pointerId)}});$("moveRightBtn").addEventListener("pointerup",ev=>{state.moveRight=false;ev.currentTarget.releasePointerCapture?.(ev.pointerId)});$("moveRightBtn").addEventListener("pointercancel",()=>state.moveRight=false);$("moveRightBtn").addEventListener("lostpointercapture",()=>state.moveRight=false);
+$("useSubweaponBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)useSubweapon()});
+const movePad=$("movePadBtn");
+let movePointerId=null;
+function setMovePadDirection(ev){
+  const rect=movePad.getBoundingClientRect();
+  const direction=ev.clientX<rect.left+rect.width/2?"left":"right";
+  state.moveLeft=state.running&&direction==="left";
+  state.moveRight=state.running&&direction==="right";
+  movePad.dataset.active=direction;
+}
+function stopMovePad(ev){
+  if(movePointerId!==null&&ev.pointerId!==movePointerId)return;
+  state.moveLeft=false;state.moveRight=false;movePad.dataset.active="";
+  const pointerId=movePointerId;movePointerId=null;
+  if(pointerId!==null&&movePad.hasPointerCapture?.(pointerId))movePad.releasePointerCapture(pointerId);
+}
+movePad.addEventListener("pointerdown",ev=>{
+  if(!state.running)return;
+  ev.preventDefault();movePointerId=ev.pointerId;movePad.setPointerCapture?.(ev.pointerId);setMovePadDirection(ev);
+});
+movePad.addEventListener("pointermove",ev=>{if(movePointerId===ev.pointerId)setMovePadDirection(ev)});
+movePad.addEventListener("pointerup",stopMovePad);
+movePad.addEventListener("pointercancel",stopMovePad);
+movePad.addEventListener("lostpointercapture",()=>{state.moveLeft=false;state.moveRight=false;movePointerId=null;movePad.dataset.active=""});
+
 $("dodgeBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)dodge()});
 $("barrierBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)deployBarrier()});
 $("fireBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)state.firing=true});
@@ -781,12 +922,10 @@ document.querySelectorAll("[data-template]").forEach(b=>b.addEventListener("clic
 function renderStats(){const rows=$("statRows");if(!rows)return;rows.innerHTML="";for(const key of STAT_KEYS){const row=document.createElement("div");row.className="stat-row";row.innerHTML="<span>"+STAT_LABELS[key]+"</span><b>"+formatStat(key)+"</b><span class=\"growth\">×"+statRatio(key).toFixed(2)+"</span>";rows.appendChild(row)}}
 $("statBtn").addEventListener("click",()=>{renderStats();$("statPanel").classList.remove("hidden")});
 $("statClose").addEventListener("click",()=>$("statPanel").classList.add("hidden"));
-document.querySelectorAll("[data-weapon]").forEach(b=>b.addEventListener("click",()=>purchaseWeapon(b.dataset.weapon)));
-document.querySelectorAll("[data-subweapon]").forEach(b=>b.addEventListener("click",()=>purchaseSubweapon(b.dataset.subweapon)));
-$("waveBtn").addEventListener("click",startWave);$("storyNext").addEventListener("click",()=>$("storyPanel").classList.add("hidden"));
+$("waveBtn").addEventListener("click",startWave);$("storyNext").addEventListener("click",()=>$("storyPanel").classList.add("hidden"));$("openShopBtn").addEventListener("click",openShop);$("shopBackBtn").addEventListener("click",closeShop);
 $("retryBtn").addEventListener("click",()=>reset(state.mode));$("menuBtn").addEventListener("click",()=>{state.running=false;$("gameOver").classList.add("hidden");$("controls").classList.add("hidden");$("menu").classList.remove("hidden")});
 document.querySelector('[data-weapon="assault"]').classList.add("selected");
 function loop(ts){if(!state.last)state.last=ts;const dt=state.focusPaused?0:Math.min((ts-state.last)/1000,.05)||0;state.last=ts;if(!state.focusPaused)update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
-window.MONAXIA_API={state,modLevels,STARTING_BUILDS,updateHUD,reset,startWave,showUpgrades,applyUpgrade,flash};
+window.MONAXIA_API={state,modLevels,STARTING_BUILDS,updateHUD,reset,startWave,showUpgrades,applyUpgrade,openShop,closeShop,renderShop,flash};
 Object.defineProperty(window.MONAXIA_API,"selectedBuild",{get:()=>selectedBuild,set:v=>{if(STARTING_BUILDS[v])selectedBuild=v}});
 window.MONAXIA_API.playerGrowthMultiplier=playerGrowthMultiplier;})();
