@@ -438,7 +438,7 @@ const WAVE_DATA = [
 function buildEndlessWaveConfig(wave){
   if(wave<=25)return WAVE_DATA.find(w=>w.wave===wave)||null;
   const cycle=Math.floor((wave-26)/10);
-  const bossWave=wave%10===0;
+  const bossWave=wave>=30&&wave%10===0;
   const massWave=!bossWave&&(wave%3===0||wave%7===0);
   const earlyPool=["終盤圧迫構築1","終盤弾幕構築1","終盤護衛構築1","終盤決戦構築1","終盤混成構築1","終盤総合構築1"];
   const latePool=["終盤圧迫構築1","終盤弾幕構築1","終盤護衛構築1","終盤決戦構築1","終盤混成構築1","終盤総合構築1","突破阻止構築0","プレイヤーキラー1","プレイヤーキラー2","エリート混成構築1","エリート強襲構築1"];
