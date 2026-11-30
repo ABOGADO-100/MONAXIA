@@ -22,7 +22,7 @@ let selectedBuild="standard";
 const START_STATS=STARTING_BUILDS.standard.stats;
 const STAT_LABELS={hp:"HP",attack:"攻撃力",rate:"連射力",bulletSpeed:"弾速",reload:"装填速度",accuracy:"集弾力"};
 const STAT_KEYS=["hp","attack","rate","bulletSpeed","reload","accuracy"];
-const state={mode:null,running:false,sp:200,kills:0,hp:100,maxHp:100,wave:0,enemies:[],shots:[],particles:[],spawnLeft:0,spawnTimer:0,waveActive:false,last:0,enhance:0,weapon:"assault",weaponPurchasedThisWave:false,subweaponPurchasedWave:0,subweapon:null,heroWeaponCooldown:0,heroWeaponAmmo:0,heroWeaponReload:0,aim:{x:1,y:0},firing:false,enemyProjectiles:[],enemyAttackTimer:0,abilities:{shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0},defense:{barrier:0,revivalLevel:0,revivalUsed:false},special:{nextWaveDouble:false,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}},playerStats:{...START_STATS},runStartStats:{...START_STATS},waveConfig:null,phaseIndex:0,phaseQueue:[],phaseElapsed:0,maxSimultaneous:5};
+const state=window.MONAXIA_STATE={mode:null,running:false,sp:200,kills:0,hp:100,maxHp:100,wave:0,enemies:[],shots:[],particles:[],spawnLeft:0,spawnTimer:0,waveActive:false,last:0,enhance:0,weapon:"assault",weaponPurchasedThisWave:false,subweaponPurchasedWave:0,subweapon:null,heroWeaponCooldown:0,heroWeaponAmmo:0,heroWeaponReload:0,aim:{x:1,y:0},firing:false,enemyProjectiles:[],enemyAttackTimer:0,abilities:{shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0},defense:{barrier:0,revivalLevel:0,revivalUsed:false},special:{nextWaveDouble:false,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}},playerStats:{...START_STATS},runStartStats:{...START_STATS},waveConfig:null,phaseIndex:0,phaseQueue:[],phaseElapsed:0,maxSimultaneous:5};
 const WEAPONS={
   assault:{name:"アサルトライフル",short:"ASSAULT RIFLE",cost:800,rate:.18,damage:18,mag:30,range:150,bulletSpeed:250,spread:.06,reload:1.7,color:"#1e78d7"},
   smg:{name:"サブマシンガン",short:"SUB MACHINE GUN",cost:700,rate:.09,damage:10,mag:40,range:105,bulletSpeed:230,spread:.14,reload:1.5,color:"#39a96b"},
@@ -564,4 +564,6 @@ $("waveBtn").addEventListener("click",startWave);$("storyNext").addEventListener
 $("retryBtn").addEventListener("click",()=>reset(state.mode));$("menuBtn").addEventListener("click",()=>{state.running=false;$("gameOver").classList.add("hidden");$("controls").classList.add("hidden");$("menu").classList.remove("hidden")});
 document.querySelector('[data-weapon="assault"]').classList.add("selected");
 function loop(ts){const dt=Math.min((ts-state.last)/1000,.05)||0;state.last=ts;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
-})();
+window.MONAXIA_API={state,modLevels,STARTING_BUILDS,updateHUD,reset,startWave,showUpgrades,applyUpgrade,flash};
+Object.defineProperty(window.MONAXIA_API,"selectedBuild",{get:()=>selectedBuild,set:v=>{if(STARTING_BUILDS[v])selectedBuild=v}});
+window.MONAXIA_API.playerGrowthMultiplier=playerGrowthMultiplier;})();
