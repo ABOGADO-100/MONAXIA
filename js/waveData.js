@@ -266,8 +266,8 @@ const COMPOSITIONS = {
   "エリート前哨構築1": {
     firstWave:19,
     phases:[
-      [{enemy:"heavy",count:1},{enemy:"large",count:2},{enemy:"fast",count:3}],
-      [{enemy:"slow",count:2},{enemy:"medium",count:2},{enemy:"fast",count:4}]
+      [{enemy:"heavy",count:1},{enemy:"large",count:1},{enemy:"ground",count:1},{enemy:"fast",count:3}],
+      [{enemy:"slow",count:1},{enemy:"medium",count:2},{enemy:"fast",count:5}]
     ]
   },
   "プレイヤーキラー3": {
@@ -301,15 +301,15 @@ const COMPOSITIONS = {
   "終盤弾幕構築1": {
     firstWave:21,
     phases:[
-      [{enemy:"ground",count:8},{enemy:"air",count:7}],
-      [{enemy:"ground",count:7},{enemy:"air",count:7},{enemy:"eliteS",count:1}]
+      [{enemy:"ground",count:6},{enemy:"air",count:5}],
+      [{enemy:"ground",count:6},{enemy:"air",count:6},{enemy:"eliteS",count:1}]
     ]
   },
   "終盤圧迫構築1": {
     firstWave:21,
     phases:[
-      [{enemy:"ground",count:5},{enemy:"air",count:5},{enemy:"fast",count:2}],
-      [{enemy:"ground",count:4},{enemy:"air",count:3},{enemy:"eliteS",count:1}]
+      [{enemy:"ground",count:7},{enemy:"air",count:6},{enemy:"fast",count:2}],
+      [{enemy:"eliteS",count:1}]
     ]
   },
   "決戦前哨構築1": {
@@ -322,14 +322,14 @@ const COMPOSITIONS = {
   "最終防衛構築1": {
     firstWave:23,
     phases:[
-      [{enemy:"heavy",count:2},{enemy:"large",count:3},{enemy:"air",count:5}],
-      [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"medium",count:4},{enemy:"fast",count:4},{enemy:"small",count:10}]
+      [{enemy:"heavy",count:1},{enemy:"large",count:2},{enemy:"air",count:5},{enemy:"eliteS",count:1},{enemy:"eliteM",count:1}],
+      [{enemy:"medium",count:1},{enemy:"fast",count:2},{enemy:"small",count:16},{enemy:"ground",count:1}]
     ]
   },
   "最終決戦構築1": {
     firstWave:24,
     phases:[
-      [{enemy:"large",count:3},{enemy:"heavy",count:2},{enemy:"medium",count:5}],
+      [{enemy:"large",count:2},{enemy:"heavy",count:1},{enemy:"ground",count:1},{enemy:"air",count:1},{enemy:"medium",count:5}],
       [{enemy:"eliteS",count:1},{enemy:"eliteM",count:1},{enemy:"fast",count:5},{enemy:"small",count:13}]
     ]
   },
