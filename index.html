@@ -31,7 +31,6 @@
   <section id="controls" class="controls hidden" aria-label="Game controls">
     <div class="touch-left">
       <button id="barrierBtn" class="barrier-btn" type="button" data-i18n="controls.barrier">BARRIER</button>
-      <button id="supportBtn" class="support-btn" type="button" data-i18n="controls.support">SUPPORT</button>
       <button id="movePadBtn" class="move-pad" type="button" aria-label="Move left or right">
         <span class="move-pad-half" data-direction="left">◀</span>
         <span class="move-pad-divider"></span>
@@ -94,7 +93,7 @@
       <button class="build-btn" data-template="mobile">MOBILE</button>
     </div>
   </div>
-  <p class="hint" data-i18n="title.hint">横画面・タップ操作 / WHITE × BLUE × GREEN × YELLOW</p>
+  <p class="hint" data-i18n="title.hint">縦画面・タッチ操作 / WHITE × BLUE × GREEN × YELLOW</p>
 </section>
 
 <section id="storyPanel" class="story hidden">
@@ -109,7 +108,7 @@
 </section>
 
 <section id="leaderboardPanel" class="panel leaderboardPanel hidden">
-  <div class="leaderboard-head"><b data-i18n="leaderboard.title">RANKING</b><button id="leaderboardClose" type="button" data-i18n="common.close">CLOSE</button></div>
+  <div class="leaderboard-head"><b data-i18n="leaderboard.title">RANKING</b><div class="panel-actions"><button id="rankingSettingsBtn" type="button" data-i18n="settings.title">SETTINGS</button><button id="leaderboardClose" type="button" data-i18n="common.close">CLOSE</button></div></div>
   <p class="leaderboard-note" data-i18n="leaderboard.note">到達ウェーブ数でランキングします。</p>
   <div id="leaderboardMyRank" class="leaderboard-my-rank"></div>
   <div class="leaderboard-submit">
@@ -122,7 +121,7 @@
 </section>
 
 <section id="settingsPanel" class="panel settings-panel hidden">
-  <div class="settings-head"><b data-i18n="settings.title">SETTINGS</b><button id="settingsClose" type="button" data-i18n="common.close">CLOSE</button></div>
+  <div class="settings-head"><b data-i18n="settings.title">SETTINGS</b><div class="panel-actions"><button id="settingsRankingBtn" type="button" data-i18n="leaderboard.title">RANKING</button><button id="settingsClose" type="button" data-i18n="common.close">CLOSE</button></div></div>
   <div class="settings-row"><span data-i18n="settings.language">LANGUAGE</span><div><button id="langJa" type="button">日本語</button><button id="langEn" type="button">ENGLISH</button></div></div>
   <div class="settings-row"><span data-i18n="settings.bgm">BGM VOLUME</span><input id="bgmVolume" type="range" min="0" max="100" value="70"></div>
   <div class="settings-row"><span data-i18n="settings.se">SE VOLUME</span><input id="seVolume" type="range" min="0" max="100" value="80"></div>
@@ -131,10 +130,9 @@
     <div class="control-guide-grid">
       <div class="guide-item"><kbd>◀ / ▶</kbd><span data-i18n="settings.moveGuide">左側の長いボタンを左右半分で押し分けて移動</span></div>
       <div class="guide-item"><kbd>SHIELD</kbd><span data-i18n="settings.barrierGuide">左側のバリアボタンで展開</span></div>
-      <div class="guide-item"><kbd>SUPPORT</kbd><span data-i18n="settings.supportGuide">左側のサポートボタンで使用</span></div>
       <div class="guide-item"><kbd>FIRE</kbd><span data-i18n="settings.fireGuide">右側の攻撃ボタンを押し続けて射撃</span></div>
       <div class="guide-item"><kbd>DODGE</kbd><span data-i18n="settings.dodgeGuide">右側の回避ボタンで高速回避</span></div>
-      <div class="guide-item"><kbd>AIM</kbd><span data-i18n="settings.aimGuide">ゲーム画面をドラッグして照準を調整</span></div>
+      <div class="guide-item"><kbd>AIM / FIRE</kbd><span data-i18n="settings.aimGuide">右下のボタンを押し続け、指を動かして照準する</span></div>
     </div>
   </div>
   <div class="settings-actions">
@@ -159,6 +157,7 @@
 </main>
 <script src="js/waveData.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/app.js"></script>
 <script src="js/features.js"></script>
 <script src="js/leaderboard.config.js"></script>
