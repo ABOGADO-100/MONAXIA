@@ -48,25 +48,37 @@ async function assertExclusivePanels(page) {
   }
 
   await page.locator("#settingsBtn").click();
+  const settingsBox = await page.locator("#settingsPanel").boundingBox();
+  await page.locator("#settingsRankingBtn").click();
+  const rankingBox = await page.locator("#leaderboardPanel").boundingBox();
+  if (!(await page.locator("#leaderboardPanel").isVisible()) ||
+      !(await page.locator("#settingsPanel").isHidden())) {
+    throw new Error("Settings-to-ranking switch did not replace the panel.");
+  }
+  await page.locator("#leaderboardClose").click();
+  if (!(await page.locator("#settingsPanel").isVisible())) throw new Error("Ranking close did not restore settings.");
+  await page.locator("#settingsClose").click();
+
+  await page.locator("#menuLeaderboardBtn").click();
   await page.locator("#rankingSettingsBtn").click();
   if (!(await page.locator("#settingsPanel").isVisible()) ||
       !(await page.locator("#leaderboardPanel").isHidden())) {
     throw new Error("Ranking-to-settings switch failed.");
   }
   await page.locator("#settingsClose").click();
+  if (!(await page.locator("#leaderboardPanel").isVisible())) throw new Error("Closing settings did not restore ranking.");
+  await page.locator("#leaderboardClose").click();
 
   const overlayState = await page.evaluate(() => ({
     portrait: matchMedia("(orientation: portrait)").matches,
-    viewport: { width: innerWidth, height: innerHeight },
-    settingsBox: (() => { const r = document.querySelector("#settingsPanel").getBoundingClientRect(); return { width:r.width,height:r.height }; })(),
-    rankingBox: (() => { const r = document.querySelector("#leaderboardPanel").getBoundingClientRect(); return { width:r.width,height:r.height }; })()
+    viewport: { width: innerWidth, height: innerHeight }
   }));
-  if (!overlayState.portrait && overlayState.viewport.height > overlayState.viewport.width) {
-    throw new Error("Viewport reported portrait dimensions but not portrait orientation.");
+  if (!overlayState.portrait || overlayState.viewport.height <= overlayState.viewport.width) {
+    throw new Error("The mobile test viewport is not portrait: " + JSON.stringify(overlayState));
   }
-  for (const panel of [overlayState.settingsBox, overlayState.rankingBox]) {
-    if (panel.width <= 0 || panel.height <= 0 || panel.width > overlayState.viewport.width) {
-      throw new Error("Panel does not fit the portrait viewport: " + JSON.stringify(overlayState));
+  for (const panel of [settingsBox, rankingBox]) {
+    if (!panel || panel.width <= 0 || panel.height <= 0 || panel.width > overlayState.viewport.width) {
+      throw new Error("Panel does not fit the portrait viewport: " + JSON.stringify({panel,overlayState}));
     }
   }
 }
