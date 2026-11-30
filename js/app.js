@@ -132,8 +132,10 @@ function fireHeroWeapon(){
   for(let i=0;i<pellets;i++){
     const angle=Math.atan2(target.y-PLAYER.y,target.x-PLAYER.x)+(Math.random()-.5)*baseSpread;
     let damage=w.damage*attackScale;
-    if(Math.random()<state.abilities.critRate/100)damage*=1+state.abilities.critDamage/100;
-    state.shots.push({x:PLAYER.x,y:PLAYER.y,target,damage,type:"hero",speed:w.bulletSpeed*bulletSpeedScale,dx:Math.cos(angle),dy:Math.sin(angle),penetration:state.abilities.penetration,hitTargets:[]});
+    const critical=Math.random()<state.abilities.critRate/100;
+    if(critical)damage*=1+state.abilities.critDamage/100;
+    state.shots.push({x:PLAYER.x,y:PLAYER.y,target,damage,type:"hero",speed:w.bulletSpeed*bulletSpeedScale,dx:Math.cos(angle),dy:Math.sin(angle),penetration:state.abilities.penetration,hitTargets:[],critical});
+    state.particles.push({x:PLAYER.x+state.aim.x*8,y:PLAYER.y+state.aim.y*8,vx:state.aim.x*20,vy:state.aim.y*20,life:.08,muzzle:true});
   }
   if(state.heroWeaponAmmo<=0)state.heroWeaponReload=weaponReloadSeconds(w);
 }
@@ -172,8 +174,8 @@ function updateHeroWeapon(dt){
   if(state.heroWeaponReload>0){state.heroWeaponReload-=dt;if(state.heroWeaponReload<=0)state.heroWeaponAmmo=heroMagazineCapacity();return}
   if(state.firing)fireHeroWeapon();
 }
-function hit(e,damage,splash,ignoreDefense=false){if(e.chargeInvulnerable)return;const reduced=ignoreDefense?Math.max(1,damage):Math.max(1,damage-e.defense);e.hp-=reduced;if(state.abilities.burn>0){e.burnUntil=performance.now()/1000+3;e.burnDamage=state.playerStats.attack*(state.abilities.burn*.1);e.burnTick=0;}if(state.abilities.stun>0){e.stunAccum=(e.stunAccum||0)+state.abilities.stun;if(e.stunAccum>=e.stunResistance){e.stunUntil=performance.now()/1000+([0,.2,.3,.4,.5,.7][state.abilities.stun]||.2);e.stunAccum=0;}}
-if(splash)for(const o of state.enemies)if(o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<splash)o.hp-=Math.max(1,damage*.35-o.defense);if(e.hp<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);state.sp+=Math.round(e.reward);state.kills++;if(state.abilities.onKillHeal>0)state.hp=Math.min(state.maxHp,state.hp+state.maxHp*state.abilities.onKillHeal/100);burst(e.x,e.y,7)}}
+function hit(e,damage,splash,ignoreDefense=false){if(e.chargeInvulnerable)return;const reduced=ignoreDefense?Math.max(1,damage):Math.max(1,damage-e.defense);e.hp-=reduced;if(window.MONAXIA_FEATURES?.setDamage)window.MONAXIA_FEATURES.setDamage(reduced);state.particles.push({x:e.x,y:e.y,vx:(Math.random()-.5)*20,vy:(Math.random()-.5)*20,life:.12,hitSpark:true,critical:damage>reduced*1.25});if(state.abilities.burn>0){e.burnUntil=performance.now()/1000+3;e.burnDamage=state.playerStats.attack*(state.abilities.burn*.1);e.burnTick=0;}if(state.abilities.stun>0){e.stunAccum=(e.stunAccum||0)+state.abilities.stun;if(e.stunAccum>=e.stunResistance){e.stunUntil=performance.now()/1000+([0,.2,.3,.4,.5,.7][state.abilities.stun]||.2);e.stunAccum=0;e.stunFlash=.18;}}
+if(splash)for(const o of state.enemies)if(o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<splash){const splashDamage=Math.max(1,damage*.35-o.defense);o.hp-=splashDamage;if(window.MONAXIA_FEATURES?.setDamage)window.MONAXIA_FEATURES.setDamage(splashDamage);state.particles.push({x:o.x,y:o.y,vx:(Math.random()-.5)*18,vy:(Math.random()-.5)*18,life:.1,hitSpark:true});}if(e.hp<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);state.sp+=Math.round(e.reward);state.kills++;if(state.abilities.onKillHeal>0)state.hp=Math.min(state.maxHp,state.hp+state.maxHp*state.abilities.onKillHeal/100);burst(e.x,e.y,e.type.startsWith("boss")?18:e.type.startsWith("elite")?12:7)}}
 function burst(x,y,n){for(let i=0;i<n;i++)state.particles.push({x,y,vx:(Math.random()-.5)*35,vy:(Math.random()-.5)*35,life:.3+Math.random()*.25})}
 function reloadSeconds(){const r=effectiveStat(state.playerStats.reload);return clamp(1.8*(50/r),.25,4);}
 function damagePlayer(raw,type){let damage=raw;const reduction=(type==="melee"?state.abilities.meleeReduction:state.abilities.shootReduction);damage*=1-reduction/100;if(state.defense.barrier>0&&type!=="slow"&&type!=="bossCharge"){state.defense.barrier--;flash("BARRIER // BLOCKED");return;}state.hp-=damage;flash("BASE DAMAGE -"+Math.ceil(damage));if(state.hp<=0){if(!state.defense.revivalUsed&&state.defense.revivalLevel>0){state.defense.revivalUsed=true;state.hp=state.maxHp*state.defense.revivalLevel/100;flash("REVIVAL // "+state.defense.revivalLevel+"% HP");}else endGame(false)}}
@@ -506,6 +508,10 @@ function draw(){
       ctx.save();ctx.strokeStyle=p.enemyBeam?"#39a96b":"#d94b4b";ctx.lineWidth=p.enemyBeam?5:4;ctx.globalAlpha=Math.max(0,p.life/(p.enemyBeam?.25:.2));ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.dx*(p.enemyBeam?700:48),p.y+p.dy*(p.enemyBeam?700:48));ctx.stroke();ctx.restore();
     }else if(p.beam){
       ctx.save();ctx.strokeStyle="#39a96b";ctx.lineWidth=4;ctx.globalAlpha=Math.max(0,p.life/.35);ctx.beginPath();ctx.moveTo(PLAYER.x,PLAYER.y);ctx.lineTo(PLAYER.x+p.dx*700,PLAYER.y+p.dy*700);ctx.stroke();ctx.restore();
+    }else if(p.muzzle){
+      ctx.save();ctx.globalAlpha=Math.max(0,p.life/.08);ctx.fillStyle="#f0c84b";ctx.fillRect(p.x-3,p.y-3,6,6);ctx.restore();
+    }else if(p.hitSpark){
+      ctx.save();ctx.globalAlpha=Math.max(0,p.life/.12);ctx.strokeStyle=p.critical?"#f0c84b":"#eef4f8";ctx.lineWidth=p.critical?2:1;ctx.beginPath();ctx.moveTo(p.x-4,p.y);ctx.lineTo(p.x+4,p.y);ctx.moveTo(p.x,p.y-4);ctx.lineTo(p.x,p.y+4);ctx.stroke();ctx.restore();
     }else{ctx.fillStyle="#f0c84b";ctx.fillRect(p.x|0,p.y|0,2,2)}
   }
 }
@@ -514,6 +520,7 @@ function drawHero(x,y){
   const moving=state.running&&(state.waveActive||state.firing);
   const bob=moving?Math.sin(t*9)*1.1:Math.sin(t*2)*.3;
   const recoil=state.heroWeaponCooldown>0?2:0;
+  const reloadProgress=state.heroWeaponReload>0?clamp(1-state.heroWeaponReload/weaponReloadSeconds(activeWeapon()),0,1):0;
   const stride=moving?Math.sin(t*9)*1.2:0;
   ctx.save();ctx.translate(x,y+bob);
   // MONAXIA: enhanced human, approximately 17 years old. White clothing is the main visual identity;
@@ -559,6 +566,10 @@ function drawHero(x,y){
   ctx.strokeStyle="#39a96b";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(ax*22,ay*22);ctx.stroke();
   ctx.fillStyle="#f0c84b";ctx.fillRect(7+recoil,-1,9,2);
   ctx.fillStyle="#ffffff";ctx.fillRect(14+recoil,-2,4,3);
+  if(state.heroWeaponReload>0){
+    ctx.fillStyle="#1e78d7";ctx.fillRect(-5,-25,10,2);
+    ctx.fillStyle="#39a96b";ctx.fillRect(-5,-25,10*reloadProgress,2);
+  }
   ctx.restore();
 }
 function drawBase(x,y){
