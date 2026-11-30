@@ -68,12 +68,12 @@ async function submit(){
   }catch(e){console.warn("MONAXIA leaderboard submit failed",e);setStatus(t("leaderboard.submitError"),true)}
 }
 function open(){
-  $("leaderboardPanel")?.classList.remove("hidden");
+  window.MONAXIA_UI?.open("leaderboardPanel");
   const input=$("leaderboardName");
   if(input&&!input.value)input.value=localStorage.getItem(KEY)||"";
   fetchScores();
 }
-function close(){$("leaderboardPanel")?.classList.add("hidden")}
+function close(){window.MONAXIA_UI?.close("leaderboardPanel")}
 function onResult(result){
   lastResult=result;
   const submitButton=$("leaderboardSubmit");if(submitButton)submitButton.disabled=!enabled()||result?.mode!=="endless";
@@ -85,6 +85,7 @@ function init(){
   $("menuLeaderboardBtn")?.addEventListener("click",open);
   $("resultLeaderboardBtn")?.addEventListener("click",open);
   $("leaderboardClose")?.addEventListener("click",close);
+  $("rankingSettingsBtn")?.addEventListener("click",()=>window.MONAXIA_UI?.open("settingsPanel"));
   $("leaderboardRefresh")?.addEventListener("click",fetchScores);
   $("leaderboardSubmit")?.addEventListener("click",submit);
   $("leaderboardName")?.addEventListener("keydown",e=>{if(e.key==="Enter")submit()});
