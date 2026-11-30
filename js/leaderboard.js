@@ -76,7 +76,7 @@ function open(){
 function close(){$("leaderboardPanel")?.classList.add("hidden")}
 function onResult(result){
   lastResult=result;
-  const submitButton=$("leaderboardSubmit");if(submitButton)submitButton.disabled=result?.mode!=="endless";
+  const submitButton=$("leaderboardSubmit");if(submitButton)submitButton.disabled=!enabled()||result?.mode!=="endless";
   const input=$("leaderboardName");
   if(input&&!input.value)input.value=localStorage.getItem(KEY)||"";
 }
