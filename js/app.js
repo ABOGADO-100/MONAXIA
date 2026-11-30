@@ -924,7 +924,6 @@ $("statBtn").addEventListener("click",()=>{renderStats();$("statPanel").classLis
 $("statClose").addEventListener("click",()=>$("statPanel").classList.add("hidden"));
 $("waveBtn").addEventListener("click",startWave);$("storyNext").addEventListener("click",()=>$("storyPanel").classList.add("hidden"));$("openShopBtn").addEventListener("click",openShop);$("shopBackBtn").addEventListener("click",closeShop);
 $("retryBtn").addEventListener("click",()=>reset(state.mode));$("menuBtn").addEventListener("click",()=>{state.running=false;$("gameOver").classList.add("hidden");$("controls").classList.add("hidden");$("menu").classList.remove("hidden")});
-document.querySelector('[data-weapon="assault"]').classList.add("selected");
 function loop(ts){if(!state.last)state.last=ts;const dt=state.focusPaused?0:Math.min((ts-state.last)/1000,.05)||0;state.last=ts;if(!state.focusPaused)update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
 window.MONAXIA_API={state,modLevels,STARTING_BUILDS,updateHUD,reset,startWave,showUpgrades,applyUpgrade,openShop,closeShop,renderShop,flash};
 Object.defineProperty(window.MONAXIA_API,"selectedBuild",{get:()=>selectedBuild,set:v=>{if(STARTING_BUILDS[v])selectedBuild=v}});
