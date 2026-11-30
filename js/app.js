@@ -514,15 +514,52 @@ function drawHero(x,y){
   const moving=state.running&&(state.waveActive||state.firing);
   const bob=moving?Math.sin(t*9)*1.2:Math.sin(t*2)*.35;
   const recoil=state.heroWeaponCooldown>0?2:0;
+  const hairSway=Math.sin(t*2.4)*.7;
+  const stride=moving?Math.sin(t*9)*1.4:0;
   ctx.save();ctx.translate(x,y+bob);
-  ctx.strokeStyle="#39a96b";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(state.aim.x*22,state.aim.y*22);ctx.stroke();
-  // MONAXIA silhouette: visor, torso, shoulder armor, reactor and weapon.
-  ctx.fillStyle="#eef4f8";ctx.fillRect(-5,-8,10,12);ctx.fillStyle="#1e78d7";ctx.fillRect(-4,-11,8,5);
-  ctx.fillStyle="#102033";ctx.fillRect(-3,-3,2,2);ctx.fillRect(1,-3,2,2);
-  ctx.fillStyle="#6f8798";ctx.fillRect(-8,-4,3,7);ctx.fillRect(5,-4,3,7);
-  ctx.fillStyle="#39a96b";ctx.fillRect(-8,4,16,3);
-  ctx.fillStyle="#f0c84b";ctx.fillRect(7+recoil,-1,8,2);
-  ctx.fillStyle="#39a96b";ctx.globalAlpha=.35+.25*Math.sin(t*12);ctx.fillRect(-2,7,4,3);
+  // MONAXIA: a young female enhanced-human silhouette, rendered as restrained pixel art.
+  // White is the primary armor color; blue/green/yellow are reserved for systems and accents.
+  ctx.fillStyle="#39a96b";ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(0,0,20+Math.sin(t*3)*1.5,0,Math.PI*2);ctx.strokeStyle="#39a96b";ctx.stroke();ctx.globalAlpha=1;
+
+  // Long dark-blue hair and a small rear ponytail establish the character silhouette without exaggerating the body.
+  ctx.fillStyle="#263b58";
+  ctx.fillRect(-6,-22,12,7);
+  ctx.fillRect(-8,-19,3,10);
+  ctx.fillRect(5,-19,3,11);
+  ctx.fillRect(-9,-10,3,7);
+  ctx.fillRect(7,-10,3,8);
+  ctx.fillRect(8,-17,4,3);
+  ctx.fillRect(11,-15,3,3);
+  ctx.fillRect(13,-13,2,3);
+  ctx.fillStyle="#eef4f8";ctx.fillRect(-5,-18,10,10);
+  ctx.fillStyle="#f2c9ad";ctx.fillRect(-3,-16,6,6);
+  ctx.fillStyle="#102033";ctx.fillRect(-2,-14,1,1);ctx.fillRect(1,-14,1,1);
+  ctx.fillStyle="#1e78d7";ctx.fillRect(-4,-10,8,2);
+
+  // White tactical armor: compact shoulders, chest plate, waist module and articulated legs.
+  ctx.fillStyle="#ffffff";ctx.fillRect(-8,-7,16,10);
+  ctx.fillStyle="#dbe6ed";ctx.fillRect(-6,-5,12,7);
+  ctx.fillStyle="#1e78d7";ctx.fillRect(-3,-4,6,2);
+  ctx.fillStyle="#6f8798";ctx.fillRect(-10,-6,3,7);ctx.fillRect(7,-6,3,7);
+  ctx.fillStyle="#ffffff";ctx.fillRect(-5,3,10,4);
+  ctx.fillStyle="#39a96b";ctx.fillRect(-3,4,6,2);
+
+  // Arms follow the aim direction slightly, giving the sprite a readable firing pose.
+  const ax=state.aim.x,ay=state.aim.y;
+  const px=-ay*2.5,py=ax*2.5;
+  ctx.save();ctx.translate(px,py);ctx.fillStyle="#ffffff";ctx.fillRect(-10,-3,4,9);ctx.fillRect(6,-3,4,9);ctx.restore();
+  ctx.fillStyle="#6f8798";ctx.fillRect(-11,4,4,2);ctx.fillRect(7,4,4,2);
+
+  // Lower body remains compact and armored; movement is shown by a small leg offset rather than body exaggeration.
+  ctx.fillStyle="#ffffff";ctx.fillRect(-5,7,4,7);ctx.fillRect(1,7,4,7);
+  ctx.fillStyle="#dbe6ed";ctx.fillRect(-6+stride,13,5,3);ctx.fillRect(1-stride,13,5,3);
+  ctx.fillStyle="#6f8798";ctx.fillRect(-6+stride,15,5,2);ctx.fillRect(1-stride,15,5,2);
+
+  // Reactor and weapon.
+  ctx.fillStyle="#39a96b";ctx.globalAlpha=.4+.25*Math.sin(t*12);ctx.fillRect(-2,6,4,3);ctx.globalAlpha=1;
+  ctx.strokeStyle="#39a96b";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(ax*22,ay*22);ctx.stroke();
+  ctx.fillStyle="#f0c84b";ctx.fillRect(7+recoil,-1,9,2);
+  ctx.fillStyle="#ffffff";ctx.fillRect(14+recoil,-2,4,3);
   ctx.restore();
 }
 function drawBase(x,y){
