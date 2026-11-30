@@ -16,6 +16,7 @@
     <span>SP <b id="gold">200</b></span>
     <span>HP <b id="hp">100</b></span>
     <span>WAVE <b id="wave">0</b></span>
+    <button id="settingsBtn" type="button" data-i18n="settings.title">SETTINGS</button>
   </div>
 </header>
 <section class="screen-wrap">
@@ -31,11 +32,11 @@
   <div class="title-kicker">PROJECT MONAXIA // NEAR-FUTURE DEFENSE</div>
   <h1>MONAXIA</h1>
   <p class="subtitle">THE LAST ENHANCED HUMAN</p>
-  <p class="lore">都市圏が崩壊した近未来。<br>強化人間「モナクシア」は、戦場で唯一の特別仕様機だった。</p>
-  <button data-mode="story">STORY MODE</button>
-  <button data-mode="endless">ENDLESS MODE</button>
+  <p class="lore" data-i18n="title.lore">都市圏が崩壊した近未来。<br>強化人間「モナクシア」は、戦場で唯一の特別仕様機だった。</p>
+  <button data-mode="story" data-i18n="title.story">STORY MODE</button>
+  <button data-mode="endless" data-i18n="title.endless">ENDLESS MODE</button>
   <div class="start-builds">
-    <div class="build-label">STARTING BUILD</div>
+    <div class="build-label" data-i18n="title.startingBuild">STARTING BUILD</div>
     <div class="build-grid">
       <button class="build-btn selected" data-template="standard">STANDARD</button>
       <button class="build-btn" data-template="rapid">RAPID FIRE</button>
@@ -44,7 +45,7 @@
       <button class="build-btn" data-template="mobile">MOBILE</button>
     </div>
   </div>
-  <p class="hint">横画面・タップ操作 / WHITE × BLUE × GREEN × YELLOW</p>
+  <p class="hint" data-i18n="title.hint">横画面・タップ操作 / WHITE × BLUE × GREEN × YELLOW</p>
 </section>
 
 <section id="controls" class="controls hidden">
@@ -80,6 +81,22 @@
   <div class="stat-head"><b>MONAXIA STATUS</b><button id="statClose" type="button">CLOSE</button></div>
   <div id="statRows"></div>
 </section>
+<section id="settingsPanel" class="panel hidden">
+  <div class="settings-head"><b data-i18n="settings.title">SETTINGS</b><button id="settingsClose" type="button" data-i18n="common.close">CLOSE</button></div>
+  <div class="settings-row"><span data-i18n="settings.language">LANGUAGE</span><div><button id="langJa">日本語</button><button id="langEn">ENGLISH</button></div></div>
+  <div class="settings-row"><span data-i18n="settings.bgm">BGM VOLUME</span><input id="bgmVolume" type="range" min="0" max="100" value="70"></div>
+  <div class="settings-row"><span data-i18n="settings.se">SE VOLUME</span><input id="seVolume" type="range" min="0" max="100" value="80"></div>
+  <div class="settings-actions">
+    <button id="suspendBtn" data-i18n="settings.suspend">SUSPEND & SAVE</button>
+    <button id="retreatBtn" data-i18n="settings.retreat">RETREAT</button>
+  </div>
+</section>
+
+<section id="resultPanel" class="panel hidden">
+  <h2 data-i18n="result.title">RESULT</h2>
+  <div id="resultStats"></div>
+  <button id="resultContinue" data-i18n="result.titleScreen">TITLE</button>
+</section>
 
 <section id="gameOver" class="panel hidden">
   <h2 id="resultTitle">SYSTEM FAILURE</h2>
@@ -89,6 +106,8 @@
 </section>
 </main>
 <script src="js/waveData.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/app.js"></script>
+<script src="js/features.js"></script>
 </body>
 </html>
