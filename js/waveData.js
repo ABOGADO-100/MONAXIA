@@ -226,8 +226,8 @@ const COMPOSITIONS = {
   "重装護衛構築1": {
     firstWave:13,
     phases:[
-      [{enemy:"heavy",count:2},{enemy:"medium",count:5},{enemy:"ground",count:6},{enemy:"small",count:2}],
-      [{enemy:"heavy",count:1},{enemy:"large",count:3}]
+      [{enemy:"heavy",count:1},{enemy:"medium",count:5},{enemy:"ground",count:6},{enemy:"small",count:3}],
+      [{enemy:"heavy",count:1},{enemy:"large",count:2}]
     ]
   },
   "鈍足構築1": {
