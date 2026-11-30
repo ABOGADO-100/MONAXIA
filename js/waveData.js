@@ -441,7 +441,7 @@ function calculateDifficultyScore(report,baseline){
   if(!report||!baseline)return 1;
   const hpRatio=baseline.totalHp>0?Math.max(.01,report.totalHp/baseline.totalHp):1;
   const attackRatio=baseline.totalAttack>0?Math.max(.01,report.totalAttack/baseline.totalAttack):1;
-  const pressureRatio=baseline.totalAttackPressure>0?Math.max(.01,report.totalAttackPressure/baseline.totalAttackPressure):1;
+  const pressureRatio=baseline.activeAttackPressure>0?Math.max(.01,report.activeAttackPressure/baseline.activeAttackPressure):1;
   const countRatio=baseline.totalEnemies>0?Math.max(.01,report.totalEnemies/baseline.totalEnemies):1;
   return Math.pow(hpRatio,.30)*Math.pow(attackRatio,.25)*Math.pow(pressureRatio,.30)*Math.pow(countRatio,.15);
 }
@@ -515,6 +515,7 @@ function buildWaveBalanceSummary(playerGrowth=1){
     totalHp:Math.round(r.totalHp*10)/10,
     totalAttack:Math.round(r.totalAttack*10)/10,
     totalAttackPressure:Math.round(r.totalAttackPressure*10)/10,
+    activeAttackPressure:Math.round(r.activeAttackPressure*10)/10,
     hpRatio:Math.round(r.hpRatio*100)/100,
     attackRatio:Math.round(r.attackRatio*100)/100,
     attackPressureRatio:Math.round(r.attackPressureRatio*100)/100,
@@ -529,10 +530,10 @@ function buildWaveBalanceSummary(playerGrowth=1){
 
 function formatWaveBalanceReport(playerGrowth=1){
   const rows=buildWaveBalanceSummary(playerGrowth);
-  const header="WAVE | TYPE | ENEMIES | TOTAL HP | TOTAL ATK | ATK PRESSURE | HP x | ATK x | PRESSURE x | DIFF x | STATUS | WARNINGS";
+  const header="WAVE | TYPE | ENEMIES | TOTAL HP | TOTAL ATK | ATK PRESSURE | ACTIVE PRESSURE | HP x | ATK x | PRESSURE x | DIFF x | STATUS | WARNINGS";
   const lines=rows.map(r=>[
     String(r.wave).padStart(2,"0"),String(r.kind).padEnd(6," "),String(r.enemies).padStart(3," "),
-    String(r.totalHp).padStart(8," "),String(r.totalAttack).padStart(9," "),String(r.totalAttackPressure).padStart(13," "),
+    String(r.totalHp).padStart(8," "),String(r.totalAttack).padStart(9," "),String(r.totalAttackPressure).padStart(13," "),String(r.activeAttackPressure).padStart(15," "),
     r.hpRatio.toFixed(2).padStart(4," "),r.attackRatio.toFixed(2).padStart(5," "),r.attackPressureRatio.toFixed(2).padStart(9," "),
     r.difficultyRatio.toFixed(2).padStart(5," "),
     r.balanceStatus.padEnd(4," "),
@@ -571,6 +572,21 @@ function validateWaveData() {
   return errors;
 }
 
+function getEnemySpecialPressure(type,attack){
+  const special=ENEMY_SPECIALS[type];
+  if(!special?.attacks?.length)return 0;
+  const interval=Math.max(.5,special.specialInterval??4);
+  let damagePerCycle=0;
+  for(const move of special.attacks){
+    const count=move.count??1;
+    const damage=move.damage??1;
+    if(move.type==="slash"||move.type==="swordCombo") damagePerCycle+=count*damage;
+    else damagePerCycle+=count*damage;
+  }
+  if(special.charge) damagePerCycle+=special.charge.damage??0;
+  return attack*damagePerCycle/interval;
+}
+
 function getEnemyWaveStats(type,wave,playerGrowth=1){
   const d=ENEMY_TYPES[type];
   if(!d)return null;
@@ -579,8 +595,10 @@ function getEnemyWaveStats(type,wave,playerGrowth=1){
   const attack=d.attack*growthCurveValue(d.growthCurve?.attack,wave)*correction*(d.growth?.attack??1);
   const defense=d.defense+growthCurveValue(d.growthCurve?.defense,wave)*(d.growth?.defense??1);
   const attackIntervalSeconds=clampAttackIntervalSeconds(d.attackInterval);
-  const attackPressure=d.damageType==="self"?attack:attack/attackIntervalSeconds;
-  return {type,wave,hp,attack,defense,attackInterval:d.attackInterval,attackIntervalSeconds,attackPressure};
+  const basicAttackPressure=d.damageType==="self"?attack:attack/attackIntervalSeconds;
+  const specialPressure=getEnemySpecialPressure(type,attack);
+  const attackPressure=basicAttackPressure+specialPressure;
+  return {type,wave,hp,attack,defense,attackInterval:d.attackInterval,attackIntervalSeconds,basicAttackPressure,specialPressure,attackPressure};
 }
 
 function clampAttackIntervalSeconds(frames){
@@ -610,22 +628,26 @@ function getWaveBalanceReport(wave,playerGrowth=1){
       totalAttack+=row.totalAttack;
       totalAttackPressure+=row.totalAttackPressure;
     }
-    return {compositions:[...compositionNames],counts,enemies,totalEnemies,totalHp,totalAttack,totalAttackPressure};
+    const maxActive=compositionNames.some(name=>WAVE_DATA.find(x=>x.wave===wave)?.kind==="mass")
+      ? (WAVE_DATA.find(x=>x.wave===wave)?.maxSimultaneous?.[0]??30)
+      : (WAVE_DATA.find(x=>x.wave===wave)?.maxSimultaneous?.[1]??5);
+    const activeAttackPressure=totalEnemies>0?totalAttackPressure*Math.min(1,maxActive/totalEnemies):0;
+    return {compositions:[...compositionNames],counts,enemies,totalEnemies,totalHp,totalAttack,totalAttackPressure,activeAttackPressure};
   };
 
   const bossVariantReports=w.bossRandom?w.compositions.map(name=>buildCompositionReport([name])):[];
   const selectedCompositions=w.bossRandom?[w.compositions[0]]:w.compositions;
   const selected=buildCompositionReport(selectedCompositions);
 
-  let totals={totalEnemies:selected.totalEnemies,totalHp:selected.totalHp,totalAttack:selected.totalAttack,totalAttackPressure:selected.totalAttackPressure};
+  let totals={totalEnemies:selected.totalEnemies,totalHp:selected.totalHp,totalAttack:selected.totalAttack,totalAttackPressure:selected.totalAttackPressure,activeAttackPressure:selected.activeAttackPressure};
   if(bossVariantReports.length){
     const average=(key)=>bossVariantReports.reduce((sum,r)=>sum+r[key],0)/bossVariantReports.length;
-    totals={totalEnemies:average("totalEnemies"),totalHp:average("totalHp"),totalAttack:average("totalAttack"),totalAttackPressure:average("totalAttackPressure")};
+    totals={totalEnemies:average("totalEnemies"),totalHp:average("totalHp"),totalAttack:average("totalAttack"),totalAttackPressure:average("totalAttackPressure"),activeAttackPressure:average("activeAttackPressure")};
   }
 
   return {
     wave,kind:w.kind,compositions:[...selectedCompositions],counts:selected.counts,enemies:selected.enemies,
-    totalEnemies:totals.totalEnemies,totalHp:totals.totalHp,totalAttack:totals.totalAttack,totalAttackPressure:totals.totalAttackPressure,
+    totalEnemies:totals.totalEnemies,totalHp:totals.totalHp,totalAttack:totals.totalAttack,totalAttackPressure:totals.totalAttackPressure,activeAttackPressure:totals.activeAttackPressure,
     maxSimultaneous:w.maxSimultaneous??(w.kind==="mass"?[30,50]:[4,5]),
     bossRandom:!!w.bossRandom,bossVariantReports
   };
