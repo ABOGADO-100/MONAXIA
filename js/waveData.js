@@ -385,21 +385,21 @@ const COMPOSITIONS = {
     ]
   },
   "重装ボス構築1": {
-    firstWave:25,
+    firstWave:10,
     phases:[
       [{enemy:"small",count:10}],
       [{enemy:"bossH",count:1}]
     ]
   },
   "射撃ボス構築1": {
-    firstWave:25,
+    firstWave:10,
     phases:[
       [{enemy:"ground",count:10}],
       [{enemy:"bossS",count:1}]
     ]
   },
   "近接ボス構築1": {
-    firstWave:25,
+    firstWave:10,
     phases:[
       [{enemy:"fast",count:8},{enemy:"slow",count:2}],
       [{enemy:"bossM",count:1}]
