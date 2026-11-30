@@ -137,9 +137,6 @@
   .panel{z-index:60}
 }
 
-/* Defensive support action button */
-#supportBtn{left:10px;top:64px;width:54px;height:46px;border-color:#39a96b;color:#b9f6d0;background:#14263be8;font-size:8px}
-#supportBtn:disabled{opacity:.42}
 
 
 /* Portrait-first mobile layout and deterministic touch hit testing. */
@@ -207,3 +204,8 @@
 @media (orientation:landscape) and (max-height:500px){
   .panel{max-height:calc(100dvh - 12px);overflow:auto}
 }
+
+/* Keep the actual panel above the game canvas while the HUD remains switchable. */
+#app>.panel,#app>.stat-panel,#app>.story{z-index:200!important}
+#app>.hud{z-index:300!important}
+#app>.story{touch-action:pan-y;overscroll-behavior:contain}
