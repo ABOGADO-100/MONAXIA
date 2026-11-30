@@ -252,12 +252,14 @@ function eliteAttack(e){
   const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
   if(attack.type==="projectile"){
     spawnSpecialProjectile(e,attack,a);
+    e.attackState="idle";
     flash(e.type==="eliteS"?"ELITE SHOOTER // LASER":"ELITE MELEE // PROJECTILES");
   }else if(attack.type==="beam"){
     e.beamWarning=attack.warning;e.beamAngle=a;e.beamDamage=attack.damage;e.beamWidth=attack.width;e.beamLife=attack.life;
     flash("ELITE SHOOTER // BEAM WARNING");
   }else if(attack.type==="missile"){
     for(let i=0;i<attack.count;i++)spawnInterceptableMissile(e,e.attack*attack.damage,attack.speed,attack.spread);
+    e.attackState="idle";
     flash("ELITE SHOOTER // MISSILES");
   }else if(attack.type==="sword"){
     e.swordWarning=attack.warning;e.swordDamage=attack.damage;e.swordRange=attack.range;e.swordWidth=attack.width;e.swordLife=attack.life;
@@ -277,6 +279,7 @@ function bossSpecial(e){
   const attack=data.attacks[pattern],a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
   if(attack.type==="projectile"){
     spawnSpecialProjectile(e,attack,a);
+    e.attackState="idle";
     flash(e.type==="bossH"?"HEAVY BOSS // SPECIAL":e.type==="bossS"?"SHOOTING BOSS // BURST":"MELEE BOSS // LASER GATLING");
   }else if(attack.type==="missile"){
     for(let i=0;i<attack.count;i++)spawnInterceptableMissile(e,e.attack*attack.damage,attack.speed,attack.spread);
