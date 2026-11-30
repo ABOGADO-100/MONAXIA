@@ -4,7 +4,7 @@ const waveBalanceSummary=window.MONAXIA_WAVES?.buildWaveBalanceSummary?.(1)||[];
 if(waveBalanceDiagnostics.some(r=>r.warnings?.length)) console.warn("MONAXIA balance diagnostics:",waveBalanceDiagnostics.filter(r=>r.warnings.length));
 if(waveBalanceSummary.length){
   console.groupCollapsed("MONAXIA // WAVE BALANCE REPORT");
-  console.table(waveBalanceSummary.map(r=>({WAVE:r.wave,TYPE:r.kind,ENEMIES:r.enemies,HP:r.totalHp,ATTACK:r.totalAttack,PRESSURE:r.totalAttackPressure,"HP x":r.hpRatio,"ATK x":r.attackRatio,"PRESSURE x":r.attackPressureRatio,WARNINGS:r.warnings.join(",")})));
+  console.table(waveBalanceSummary.map(r=>({WAVE:r.wave,TYPE:r.kind,ENEMIES:r.enemies,HP:r.totalHp,ATTACK:r.totalAttack,PRESSURE:r.totalAttackPressure,"HP x":r.hpRatio,"ATK x":r.attackRatio,"PRESSURE x":r.attackPressureRatio,"DIFF x":r.difficultyRatio,WARNINGS:r.warnings.join(",")})));
   console.log(window.MONAXIA_WAVES?.formatWaveBalanceReport?.(1)||"");
   console.groupEnd();
 }
