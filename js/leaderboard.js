@@ -30,7 +30,7 @@ function renderRows(rows){
   body.innerHTML=rows.map((r,i)=>{
     const name=normalizeName(r.name)||"ANONYMOUS";
     const wave=Math.max(0,Number(r.wave)||0);
-    return "<div class='leaderboard-row'><span>"+(i+1)+"</span><b>"+name+"</b><strong>"+wave+"</strong></div>";
+    return "<div class='leaderboard-row"+(r.isMe?" is-me":"")+"'><span>"+(i+1)+"</span><b>"+name+"</b><strong>"+wave+"</strong></div>";
   }).join("");
 }
 async function fetchScores(){
