@@ -40,7 +40,7 @@
 .barrier-btn{border-color:#39a96b;color:#b9f6d0}
 .subweapon-use-btn{border-color:#f0c84b;color:#ffe49b}
 .dodge-btn{width:58px;border-color:#8f9ce9;color:#dce3ff}
-.fire-btn{width:72px;height:64px;border-radius:16px;border-color:#62b8ef;color:#e6f5ff;font-size:12px;background:#17456feF}
+.fire-btn{width:76px;height:76px;border-radius:16px;border-color:#62b8ef;color:#e6f5ff;font-size:12px;background:#17456feF}
 .barrier-btn:disabled,.subweapon-use-btn:disabled,.dodge-btn:disabled,.fire-btn:disabled{opacity:.42}
 .wave-btn{background:#f0c84b;border-color:#c2941c;color:#182638;font-size:9px}
 .hud{position:relative;z-index:12}
@@ -114,7 +114,7 @@
   .shop-item strong,.shop-buy-label{font-size:7px}
   .move-pad{width:112px;height:44px}
   #waveBtn{width:96px;min-height:38px;font-size:8px}
-  .fire-btn{width:64px;height:58px}
+  .fire-btn{width:70px;height:70px}
   .barrier-btn,.subweapon-use-btn{width:48px;height:42px;font-size:8px}
   .dodge-btn{width:52px;height:42px}
   .title-panel{width:min(92vw,460px);padding:12px}
