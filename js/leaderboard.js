@@ -85,7 +85,6 @@ function init(){
   $("menuLeaderboardBtn")?.addEventListener("click",open);
   $("resultLeaderboardBtn")?.addEventListener("click",open);
   $("leaderboardClose")?.addEventListener("click",close);
-  $("rankingSettingsBtn")?.addEventListener("click",()=>window.MONAXIA_UI?.open("settingsPanel"));
   $("leaderboardRefresh")?.addEventListener("click",fetchScores);
   $("leaderboardSubmit")?.addEventListener("click",submit);
   $("leaderboardName")?.addEventListener("keydown",e=>{if(e.key==="Enter")submit()});
