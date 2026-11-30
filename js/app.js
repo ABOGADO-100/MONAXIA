@@ -57,7 +57,14 @@ function pickWeightedCategory(){const entries=Object.entries(MOD_WEIGHTS);let to
 function makeModificationChoices(count=4){const result=[];const seen=new Set();while(result.length<count){const category=pickWeightedCategory();const pool=MOD_CATEGORY[category].filter(k=>!seen.has(k)&&(k!=="revival"||!state.defense.revivalUsed));if(!pool.length)continue;const key=pool[Math.floor(Math.random()*pool.length)];seen.add(key);const level=key in MOD_VALUES?1+Math.floor(Math.random()*5):key in ABILITY_VALUES?1+Math.floor(Math.random()*5):1;result.push({key,level,category});}return result;}
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.sp=200;state.kills=0;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.shots=[];state.enemyProjectiles=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.abilities={shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0};state.defense={barrier:0,revivalLevel:0,revivalUsed:false};state.special={nextWaveDoubleTarget:0,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}};state.playerStats={...build.stats};state.runStartStats={...build.stats};for(const key of Object.keys(MOD_VALUES))modLevels[key]=0;state.waveConfig=null;state.phaseIndex=0;state.weapon="assault";state.weaponPurchasedThisWave=false;state.subweaponPurchasedWave=0;state.subweapon=null;state.heroWeaponCooldown=0;state.heroWeaponAmmo=heroMagazineCapacity();state.heroWeaponReload=0;state.aim={x:1,y:0};state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");$("statPanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
-function showStory(i){if(i>=story.length){$("storyPanel").classList.add("hidden");return}$("storyLabel").textContent=story[i][0];$("storyText").textContent=story[i][1];$("storyPanel").classList.remove("hidden")}
+function showStory(i){
+  if(i>=story.length){$("storyPanel").classList.add("hidden");return}
+  const key="story.day"+String(i+1).padStart(2,"0");
+  $("storyLabel").textContent=story[i][0];
+  $("storyText").textContent=window.MONAXIA_I18N?.t(key)||story[i][1];
+  $("storyPanel").classList.remove("hidden")
+}
+window.addEventListener("monaxia:locale",()=>{if(state.mode==="story"&&!$("storyPanel").classList.contains("hidden"))showStory(Math.max(0,state.wave))});
 function randBetween(a,b){return a+Math.random()*(b-a)}
 function effectiveStat(raw){let value=Math.max(0,raw),whole=Math.floor(value/100),rest=value-whole*100,total=0;for(let i=0;i<whole;i++)total+=100*Math.max(0,1-i*.005);total+=rest*Math.max(0,1-whole*.005);return total}
 function getStatValue(key){return state.playerStats[key]}
