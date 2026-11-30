@@ -750,7 +750,7 @@ function drawHero(x,y){
   const heroSprite=PIXEL_SPRITES.hero;
   if(heroSprite&&heroSprite.complete&&heroSprite.naturalWidth){
     if(state.aim.x<-.15)ctx.scale(-1,1);
-    ctx.drawImage(heroSprite,-16,-22,34,44);
+    ctx.drawImage(heroSprite,-29,-29,58,58);
     if(barrier){
       ctx.strokeStyle="#39a96b";ctx.globalAlpha=.55+.25*Math.sin(t*24);ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(-17,0,16,Math.PI*.55,Math.PI*1.45);ctx.stroke();ctx.globalAlpha=1;
@@ -886,7 +886,7 @@ function updateHUD(){$("gold").textContent=Math.floor(state.sp);$("hp").textCont
 function endGame(win){state.running=false;state.waveActive=false;$("upgradePanel").classList.add("hidden");$("gameOver").classList.add("hidden");if(window.MONAXIA_FEATURES?.result)window.MONAXIA_FEATURES.result(win?"clear":"defeat");}
 function point(ev){const r=canvas.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
 window.addEventListener("keydown",ev=>{if(ev.key==="ArrowLeft"||ev.key==="a")state.moveLeft=true;if(ev.key==="ArrowRight"||ev.key==="d")state.moveRight=true;});window.addEventListener("keyup",ev=>{if(ev.key==="ArrowLeft"||ev.key==="a")state.moveLeft=false;if(ev.key==="ArrowRight"||ev.key==="d")state.moveRight=false;});function pauseForFocusLoss(){if(!state.running)return;state.focusPaused=true;state.moveLeft=false;state.moveRight=false;state.firing=false;state.last=performance.now();}function resumeFromFocus(){if(!state.focusPaused)return;state.focusPaused=false;state.last=performance.now();flash("SYSTEM // RESUME");}window.addEventListener("blur",pauseForFocusLoss);window.addEventListener("focus",resumeFromFocus);document.addEventListener("visibilitychange",()=>document.hidden?pauseForFocusLoss():resumeFromFocus());
-canvas.addEventListener("pointermove",ev=>{
+canvas.addEventListener("contextmenu",ev=>ev.preventDefault());\ncanvas.addEventListener("selectstart",ev=>ev.preventDefault());\ndocument.addEventListener("selectstart",ev=>{if(ev.target instanceof Element && ev.target.closest("#app"))ev.preventDefault();});\ncanvas.addEventListener("pointermove",ev=>{
   if(!state.running)return;
   const p=point(ev),dx=p.x-PLAYER.x,dy=p.y-PLAYER.y,len=Math.hypot(dx,dy)||1;state.aim={x:dx/len,y:dy/len};
 });
@@ -896,8 +896,8 @@ canvas.addEventListener("pointerdown",ev=>{
   const p=point(ev),dx=p.x-PLAYER.x,dy=p.y-PLAYER.y,len=Math.hypot(dx,dy)||1;
   state.aim={x:dx/len,y:dy/len};state.firing=true;
 });
-canvas.addEventListener("pointerup",()=>state.firing=false);
-canvas.addEventListener("pointercancel",()=>state.firing=false);
+canvas.addEventListener("pointerup",ev=>{ev.preventDefault();state.firing=false});
+canvas.addEventListener("pointercancel",ev=>{ev.preventDefault();state.firing=false});
 canvas.addEventListener("pointerleave",()=>state.firing=false);
 $("supportBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();activateSupport()});
 const movePad=$("movePadBtn");
