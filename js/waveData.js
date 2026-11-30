@@ -714,5 +714,5 @@ function getWaveBalanceReport(wave,playerGrowth=1){
   };
 }
 
-const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,growthCurveValue,getEnemyWaveStats,getWaveBalanceReport,buildWaveBalanceDiagnostics,buildWaveBalanceSummary,formatWaveBalanceReport,validateWaveData};
+const validationErrors=validateWaveData(); if(validationErrors.length) console.warn("MONAXIA wave data:",validationErrors); window.MONAXIA_WAVES={ENEMY_TYPES,ENEMY_SPECIALS,COMPOSITIONS,WAVE_DATA,buildEndlessWaveConfig,growthCurveValue,getEnemyWaveStats,getWaveBalanceReport,buildWaveBalanceDiagnostics,buildWaveBalanceSummary,formatWaveBalanceReport,validateWaveData};
 })();
