@@ -9,6 +9,8 @@ function open(id){
   if(!target)return false;
   const current=ids.find(other=>other!==id&&visible(other));
   if(current)stack.push(current);
+  const previousIndex=stack.lastIndexOf(id);
+  if(previousIndex>=0)stack=stack.slice(0,previousIndex);
   ids.forEach(other=>{if(other!==id)$(other)?.classList.add("hidden")});
   target.classList.remove("hidden");
   target.setAttribute("aria-modal","true");
