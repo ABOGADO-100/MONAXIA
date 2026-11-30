@@ -476,29 +476,58 @@ for(const p of state.particles){
   if(!p.beam){p.x+=p.vx*dt;p.y+=p.vy*dt}
 }
 state.particles=state.particles.filter(p=>p.life>0);state.particles=state.particles.filter(p=>p.life>0);updateHUD()}}
-function draw(){ctx.fillStyle="#f2f6f9";ctx.fillRect(0,0,W,H);
-for(let x=0;x<W;x+=16){ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(x,0,8,H)}
-ctx.fillStyle="#c7d9e5";for(let i=0;i<18;i++){const x=(i*73)%W,y=(i*47)%H;ctx.fillRect(x,y,18,2)}
-ctx.lineWidth=30;ctx.strokeStyle="#b8c8d2";ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);for(let i=1;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);ctx.stroke();
-ctx.lineWidth=2;ctx.strokeStyle="#6f8798";ctx.stroke();drawBase(24,PLAYER.y);drawHero(PLAYER.x,PLAYER.y);
-for(const e of state.enemies)drawEnemy(e);for(const s of state.shots)drawShot(s);for(const p of state.enemyProjectiles){ctx.fillStyle=p.kind==="missile"||p.kind==="interceptable"?"#f0c84b":p.kind==="beam"||p.kind==="tripleLaser"?"#39a96b":"#d94b4b";ctx.fillRect(p.x|0,p.y|0,p.kind==="beam"?6:3,p.kind==="beam"?2:3)}
-for(const p of state.particles){
-  if(p.enemyBeam||p.enemySword){
-    ctx.save();
-    ctx.strokeStyle=p.enemyBeam?"#39a96b":"#d94b4b";
-    ctx.lineWidth=p.enemyBeam?5:4;
-    ctx.globalAlpha=Math.max(0,p.life/(p.enemyBeam?.25:.2));
-    ctx.beginPath();
-    ctx.moveTo(p.x,p.y);
-    ctx.lineTo(p.x+p.dx*(p.enemyBeam?700:48),p.y+p.dy*(p.enemyBeam?700:48));
-    ctx.stroke();ctx.restore();
-  }else if(p.beam){
-    ctx.save();ctx.strokeStyle="#39a96b";ctx.lineWidth=4;ctx.globalAlpha=Math.max(0,p.life/.35);
-    ctx.beginPath();ctx.moveTo(PLAYER.x,PLAYER.y);ctx.lineTo(PLAYER.x+p.dx*700,PLAYER.y+p.dy*700);ctx.stroke();ctx.restore();
-  }else{ctx.fillStyle="#f0c84b";ctx.fillRect(p.x|0,p.y|0,2,2)}
-}}
-function drawHero(x,y){ctx.strokeStyle="#39a96b";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+state.aim.x*22,y+state.aim.y*22);ctx.stroke();ctx.fillStyle="#fff";ctx.fillRect(x-5,y-8,10,12);ctx.fillStyle="#1e78d7";ctx.fillRect(x-4,y-11,8,5);ctx.fillStyle="#102033";ctx.fillRect(x-3,y-3,2,2);ctx.fillRect(x+1,y-3,2,2);ctx.fillStyle="#39a96b";ctx.fillRect(x-8,y+4,16,3);ctx.fillStyle="#f0c84b";ctx.fillRect(x+8,y-1,6,2)}
-function drawBase(x,y){ctx.fillStyle="#fff";ctx.fillRect(x-13,y-17,22,26);ctx.fillStyle="#1e78d7";ctx.fillRect(x-8,y-13,12,7);ctx.fillStyle="#39a96b";ctx.fillRect(x-11,y+9,24,3);ctx.fillStyle="#f0c84b";ctx.fillRect(x-4,y-5,4,4)}
+function draw(){
+  const t=performance.now()/1000;
+  ctx.fillStyle="#f2f6f9";ctx.fillRect(0,0,W,H);
+  for(let x=0;x<W;x+=16){ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(x,0,8,H)}
+  ctx.fillStyle="#c7d9e5";
+  for(let i=0;i<18;i++){const x=(i*73)%W,y=(i*47)%H;ctx.fillRect(x,y,18,2)}
+  // Animated distant city / defense lights.
+  for(let i=0;i<10;i++){const x=12+i*49,h=10+(i*17)%25;ctx.fillStyle=i%2?"#d9e7ef":"#cddce6";ctx.fillRect(x,122-h,24,h);ctx.fillStyle="#f0c84b";if(Math.sin(t*1.5+i)>0)ctx.fillRect(x+5,126-h,3,2)}
+  ctx.globalAlpha=.35;
+  ctx.strokeStyle="#39a96b";ctx.lineWidth=1;
+  const scanY=((t*22)%H);ctx.beginPath();ctx.moveTo(0,scanY);ctx.lineTo(W,scanY);ctx.stroke();
+  ctx.globalAlpha=1;
+  ctx.lineWidth=30;ctx.strokeStyle="#b8c8d2";ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);for(let i=1;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);ctx.stroke();
+  ctx.lineWidth=2;ctx.strokeStyle="#6f8798";ctx.stroke();
+  drawBase(24,PLAYER.y);drawHero(PLAYER.x,PLAYER.y);
+  for(const e of state.enemies)drawEnemy(e);
+  for(const s of state.shots)drawShot(s);
+  for(const p of state.enemyProjectiles){ctx.fillStyle=p.kind==="missile"||p.kind==="interceptable"?"#f0c84b":p.kind==="beam"||p.kind==="tripleLaser"?"#39a96b":"#d94b4b";ctx.fillRect(p.x|0,p.y|0,p.kind==="beam"?6:3,p.kind==="beam"?2:3)}
+  for(const p of state.particles){
+    if(p.enemyBeam||p.enemySword){
+      ctx.save();ctx.strokeStyle=p.enemyBeam?"#39a96b":"#d94b4b";ctx.lineWidth=p.enemyBeam?5:4;ctx.globalAlpha=Math.max(0,p.life/(p.enemyBeam?.25:.2));ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.dx*(p.enemyBeam?700:48),p.y+p.dy*(p.enemyBeam?700:48));ctx.stroke();ctx.restore();
+    }else if(p.beam){
+      ctx.save();ctx.strokeStyle="#39a96b";ctx.lineWidth=4;ctx.globalAlpha=Math.max(0,p.life/.35);ctx.beginPath();ctx.moveTo(PLAYER.x,PLAYER.y);ctx.lineTo(PLAYER.x+p.dx*700,PLAYER.y+p.dy*700);ctx.stroke();ctx.restore();
+    }else{ctx.fillStyle="#f0c84b";ctx.fillRect(p.x|0,p.y|0,2,2)}
+  }
+}
+function drawHero(x,y){
+  const t=performance.now()/1000;
+  const moving=state.running&&(state.waveActive||state.firing);
+  const bob=moving?Math.sin(t*9)*1.2:Math.sin(t*2)*.35;
+  const recoil=state.heroWeaponCooldown>0?2:0;
+  ctx.save();ctx.translate(x,y+bob);
+  ctx.strokeStyle="#39a96b";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(state.aim.x*22,state.aim.y*22);ctx.stroke();
+  // MONAXIA silhouette: visor, torso, shoulder armor, reactor and weapon.
+  ctx.fillStyle="#eef4f8";ctx.fillRect(-5,-8,10,12);ctx.fillStyle="#1e78d7";ctx.fillRect(-4,-11,8,5);
+  ctx.fillStyle="#102033";ctx.fillRect(-3,-3,2,2);ctx.fillRect(1,-3,2,2);
+  ctx.fillStyle="#6f8798";ctx.fillRect(-8,-4,3,7);ctx.fillRect(5,-4,3,7);
+  ctx.fillStyle="#39a96b";ctx.fillRect(-8,4,16,3);
+  ctx.fillStyle="#f0c84b";ctx.fillRect(7+recoil,-1,8,2);
+  ctx.fillStyle="#39a96b";ctx.globalAlpha=.35+.25*Math.sin(t*12);ctx.fillRect(-2,7,4,3);
+  ctx.restore();
+}
+function drawBase(x,y){
+  const t=performance.now()/1000;
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle="#fff";ctx.fillRect(-13,-17,22,26);
+  ctx.fillStyle="#1e78d7";ctx.fillRect(-8,-13,12,7);
+  ctx.fillStyle="#39a96b";ctx.fillRect(-11,9,24,3);
+  ctx.fillStyle="#f0c84b";ctx.fillRect(-4,-5,4,4);
+  ctx.globalAlpha=.25+.15*Math.sin(t*3);ctx.strokeStyle="#39a96b";ctx.beginPath();ctx.arc(0,-4,18,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+}
 function drawEnemy(e){
   const t=performance.now(),pulse=.5+.5*Math.sin(t/120+(e.x+e.y)*.03);
   if(e.selfDestructTimer!==null&&e.selfDestructTimer!==undefined){ctx.save();ctx.globalAlpha=.25+.35*pulse;ctx.strokeStyle="#d94b4b";ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,e.selfDestructRadius,0,Math.PI*2);ctx.stroke();ctx.restore();}
