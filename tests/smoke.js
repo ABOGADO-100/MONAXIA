@@ -103,6 +103,12 @@ async function dispatchTouch(page, selector, type, identifier, x, y) {
 
 async function testTouchControls(page) {
   await assertModeStarted(page, "endless");
+  await page.evaluate(() => {
+    const s=window.MONAXIA_API.state;
+    s.defense.barrier=1;
+    s.subweapon={key:"beam",ammo:1};
+    window.MONAXIA_API.updateHUD();
+  });
   for (const selector of ["#movePadBtn","#barrierBtn","#useSubweaponBtn","#dodgeBtn","#fireBtn","#waveBtn"]) {
     await assertButtonHitTarget(page, selector);
   }
@@ -136,12 +142,7 @@ async function testTouchControls(page) {
     throw new Error("Firing did not stop after releasing the fire control.");
   }
 
-  await page.evaluate(() => {
-    const s=window.MONAXIA_API.state;
-    s.defense.barrier=1;
-    s.dodgeCooldown=0;
-    window.MONAXIA_API.updateHUD();
-  });
+  await page.evaluate(() => {window.MONAXIA_API.state.dodgeCooldown=0;});
   const barrierBox=await page.locator("#barrierBtn").boundingBox();
   await dispatchTouch(page,"#barrierBtn","touchstart",303,barrierBox.x+barrierBox.width/2,barrierBox.y+barrierBox.height/2);
   const barrier=await page.evaluate(()=>({stored:window.MONAXIA_API.state.defense.barrier,active:window.MONAXIA_API.state.defense.barrierActive}));
@@ -191,7 +192,6 @@ async function testShopAndWave(page) {
   if(/回復|修理|ポーション|HEAL|REPAIR|POTION|RECOVERY/i.test(shopInfo.defense.join(" ")+" "+shopInfo.support.join(" "))) {
     throw new Error("Healing item found in shop inventory: "+JSON.stringify(shopInfo));
   }
-  if(shopInfo.hp!==window.__unused){} // inventory inspection must not change HP.
 
   await page.evaluate(()=>{window.MONAXIA_API.state.sp=5000;window.MONAXIA_API.renderShop()});
   await page.locator("#shopDefenseList .shop-item").first().click();
