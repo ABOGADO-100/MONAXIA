@@ -56,7 +56,7 @@ const modSpecialLevels={nextWaveDouble:1,extraCandidates:1,reroll:1,appearanceUp
 function pickWeightedCategory(){const entries=Object.entries(MOD_WEIGHTS);let total=entries.reduce((s,[k,w])=>s+w,0),r=Math.random()*total;for(const [k,w] of entries){r-=w;if(r<=0)return k}return "STATUS";}
 function makeModificationChoices(count=4){const result=[];const seen=new Set();while(result.length<count){const category=pickWeightedCategory();const pool=MOD_CATEGORY[category].filter(k=>!seen.has(k)&&(k!=="revival"||!state.defense.revivalUsed));if(!pool.length)continue;const key=pool[Math.floor(Math.random()*pool.length)];seen.add(key);const level=key in MOD_VALUES?1+Math.floor(Math.random()*5):key in ABILITY_VALUES?1+Math.floor(Math.random()*5):1;result.push({key,level,category});}return result;}
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.sp=200;state.kills=0;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.shots=[];state.enemyProjectiles=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.abilities={shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0};state.defense={barrier:0,barrierActive:false,revivalLevel:0,revivalUsed:false};state.moveLeft=false;state.moveRight=false;state.walkSpeed=92;state.moveVelocity=0;state.moveAccel=520;state.moveDecel=760;state.walkPhase=0;state.facing=1;state.focusPaused=false;state.worldScroll=0;state.special={nextWaveDoubleTarget:0,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}};state.playerStats={...build.stats};state.runStartStats={...build.stats};for(const key of Object.keys(MOD_VALUES))modLevels[key]=0;state.waveConfig=null;state.phaseIndex=0;state.weapon="assault";state.weaponPurchasedThisWave=false;state.subweaponPurchasedWave=0;state.subweapon=null;state.heroWeaponCooldown=0;state.heroWeaponAmmo=heroMagazineCapacity();state.heroWeaponReload=0;state.dodgeCooldown=0;state.dodgeTimer=0;state.moveLeft=false;state.moveRight=false;state.worldScroll=0;state.dodgeTimer=0;state.hurtTimer=0;state.barrierTimer=0;state.moveVelocity=0;state.walkPhase=0;state.facing=1;state.focusPaused=false;state.aim={x:1,y:0};state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");$("statPanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
+function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.sp=200;state.kills=0;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.shots=[];state.enemyProjectiles=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.abilities={shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0};state.defense={barrier:0,barrierActive:false,revivalLevel:0,revivalUsed:false};state.moveLeft=false;state.moveRight=false;state.walkSpeed=92;state.moveVelocity=0;state.moveAccel=520;state.moveDecel=760;state.walkPhase=0;state.facing=1;state.focusPaused=false;state.worldScroll=0;state.special={nextWaveDoubleTarget:0,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}};state.playerStats={...build.stats};state.runStartStats={...build.stats};for(const key of Object.keys(MOD_VALUES))modLevels[key]=0;state.waveConfig=null;state.phaseIndex=0;state.weapon="assault";state.weaponPurchasedThisWave=false;state.subweaponPurchasedWave=0;state.subweapon=null;state.heroWeaponCooldown=0;state.heroWeaponAmmo=heroMagazineCapacity();state.heroWeaponReload=0;state.dodgeCooldown=0;state.dodgeTimer=0;state.moveLeft=false;state.moveRight=false;state.worldScroll=0;state.dodgeTimer=0;state.hurtTimer=0;state.barrierTimer=0;state.rearThreatCooldown=0;state.rearThreatCount=0;state.moveVelocity=0;state.walkPhase=0;state.facing=1;state.focusPaused=false;state.aim={x:1,y:0};state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");$("statPanel").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
 function showStory(i){
   if(i>=story.length){$("storyPanel").classList.add("hidden");return}
   const key="story.day"+String(i+1).padStart(2,"0");
@@ -430,6 +430,12 @@ function updateEnemyAttacks(dt){
     }
     if(e.type==="heavy"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0){e.specialCooldown=enemySpecialInterval(e);const special=enemySpecialData(e)?.attacks?.[0];for(let i=0;i<(special?.count??3);i++)spawnInterceptableMissile(e,e.attack*(special?.damage??.7),special?.speed??enemyProjectileSpeed(e,170),special?.spread??.3);flash("HEAVY // INTERCEPTABLE MISSILES");}
   }
+  const rearThreatCount=state.enemies.filter(e=>e.passedPlayer&&e.x<PLAYER.x).length;
+  if(rearThreatCount>0&&state.rearThreatCount===0&&state.rearThreatCooldown<=0){
+    flash("REAR THREAT // ENEMY BEHIND");
+    state.rearThreatCooldown=1.2;
+  }
+  state.rearThreatCount=rearThreatCount;
   for(const p of [...state.enemyProjectiles]){
     if(p.missileLife!==undefined){p.missileLife-=dt;if(p.missileLife<=0){state.enemyProjectiles.splice(state.enemyProjectiles.indexOf(p),1);continue}}
     p.x+=p.dx*p.speed*dt;p.y+=p.dy*p.speed*dt;
@@ -467,7 +473,7 @@ for(const e of [...state.enemies]){
   }
   if(e.passedPlayer){\n    const dx=PLAYER.x-e.x,dy=PLAYER.y-e.y,dist=Math.hypot(dx,dy)||1;\n    const stopRange=e.range>0?e.range:0;\n    if(dist>stopRange){\n      const step=Math.min(e.speed*dt,dist-stopRange);\n      e.x+=dx/dist*step;e.y+=dy/dist*step;\n    }\n  }else if(advanceEnemy(e,dt)){\n    if(e.selfDestructRadius>0){e.selfDestructTimer=e.selfDestructWarning||.25;e.speed=0;continue}\n    e.passedPlayer=true;\n    e.seg=path.length-1;\n    e.attackCooldown=Math.min(e.attackCooldown??.1,.1);\n  }\nif(state.dodgeCooldown>0)state.dodgeCooldown=Math.max(0,state.dodgeCooldown-dt);
 if(state.hurtTimer>0)state.hurtTimer=Math.max(0,state.hurtTimer-dt);
-if(state.barrierTimer>0)state.barrierTimer=Math.max(0,state.barrierTimer-dt);if(state.barrierTimer<=0)state.defense.barrierActive=false;
+if(state.barrierTimer>0)state.barrierTimer=Math.max(0,state.barrierTimer-dt);if(state.barrierTimer<=0)state.defense.barrierActive=false;if(state.rearThreatCooldown>0)state.rearThreatCooldown=Math.max(0,state.rearThreatCooldown-dt);
 {
   const inputDir=(state.moveRight?1:0)-(state.moveLeft?1:0);
   state.moveVelocity=inputDir*state.walkSpeed;
@@ -533,7 +539,26 @@ function draw(){
   for(let x=0;x<W;x+=16){const sx=x-(scroll%32);ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(sx,126,8,H-126)}
   ctx.fillStyle="#c7d9e5";
   for(let i=0;i<18;i++){const x=((i*73-scroll*.55)%W+W)%W,y=(i*47)%H;ctx.fillRect(x,y,18,2)}
-  // Right-side incoming indicators: enemies outside the viewport are telegraphed without revealing their exact position.\n  const incomingEnemies=state.enemies.filter(e=>e.x>W);\n  ctx.globalAlpha=.5+.15*Math.sin(t*2);\n  ctx.fillStyle="#d94b4b";ctx.fillRect(W-4,106,2,58);\n  for(let i=0;i<Math.min(4,incomingEnemies.length);i++){const yy=112+i*12;ctx.beginPath();ctx.moveTo(W-10,yy);ctx.lineTo(W-2,yy+4);ctx.lineTo(W-10,yy+8);ctx.strokeStyle="#d94b4b";ctx.lineWidth=2;ctx.stroke()}\n  ctx.globalAlpha=.35;\n  ctx.strokeStyle="#39a96b";ctx.lineWidth=1;\n  const scanY=((t*22)%H);ctx.beginPath();ctx.moveTo(0,scanY);ctx.lineTo(W,scanY);ctx.stroke();\n  ctx.globalAlpha=1;\n  // Defense-line marker keeps the protected left-side boundary readable while remaining non-blocking.\n  ctx.globalAlpha=.55;ctx.strokeStyle="#39a96b";ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(48,103);ctx.lineTo(48,167);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;\n  ctx.lineWidth=30;ctx.strokeStyle="#b8c8d2";ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);for(let i=1;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);ctx.stroke();
+  // Right-side incoming indicators: enemies outside the viewport are telegraphed without revealing their exact position.\n  const incomingEnemies=state.enemies.filter(e=>e.x>W);\n  ctx.globalAlpha=.5+.15*Math.sin(t*2);\n  ctx.fillStyle="#d94b4b";ctx.fillRect(W-4,106,2,58);\n  for(let i=0;i<Math.min(4,incomingEnemies.length);i++){const yy=112+i*12;ctx.beginPath();ctx.moveTo(W-10,yy);ctx.lineTo(W-2,yy+4);ctx.lineTo(W-10,yy+8);ctx.strokeStyle="#d94b4b";ctx.lineWidth=2;ctx.stroke()}\n  ctx.globalAlpha=.35;\n  ctx.strokeStyle="#39a96b";ctx.lineWidth=1;\n  const scanY=((t*22)%H);ctx.beginPath();ctx.moveTo(0,scanY);ctx.lineTo(W,scanY);ctx.stroke();\n  ctx.globalAlpha=1;\n  const rearThreats=state.enemies.filter(e=>e.passedPlayer&&e.x<PLAYER.x);
+  if(rearThreats.length){
+    ctx.globalAlpha=.45+.15*Math.sin(t*5);
+    ctx.strokeStyle="#d94b4b";
+    ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(4,100);ctx.lineTo(4,170);ctx.stroke();
+    for(let i=0;i<Math.min(4,rearThreats.length);i++){
+      const yy=112+i*12;
+      ctx.beginPath();
+      ctx.moveTo(10,yy);
+      ctx.lineTo(2,yy+4);
+      ctx.lineTo(10,yy+8);
+      ctx.stroke();
+    }
+    ctx.fillStyle="#d94b4b";
+    ctx.font="bold 7px system-ui";
+    ctx.fillText("REAR",7,94);
+    ctx.globalAlpha=1;
+  }
+  // Defense-line marker keeps the protected left-side boundary readable while remaining non-blocking.\n  ctx.globalAlpha=.55;ctx.strokeStyle="#39a96b";ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(48,103);ctx.lineTo(48,167);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;\n  ctx.lineWidth=30;ctx.strokeStyle="#b8c8d2";ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);for(let i=1;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);ctx.stroke();
   ctx.lineWidth=2;ctx.strokeStyle="#6f8798";ctx.stroke();
   drawBase(24,PLAYER.y);drawHero(PLAYER.x,PLAYER.y);
   for(const e of state.enemies)drawEnemy(e);
