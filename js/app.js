@@ -540,14 +540,7 @@ function draw(){
   for(let x=0;x<W;x+=16){const sx=x-(scroll%32);ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(sx,126,8,H-126)}
   ctx.fillStyle="#c7d9e5";
   for(let i=0;i<18;i++){const x=((i*73-scroll*.55)%W+W)%W,y=(i*47)%H;ctx.fillRect(x,y,18,2)}
-  // Subtle right-side entry marker: enemies remain off-screen until they approach.
-  ctx.globalAlpha=.5+.15*Math.sin(t*2);
-  ctx.fillStyle="#d94b4b";ctx.fillRect(W-4,106,2,58);
-  ctx.globalAlpha=.35;
-  ctx.strokeStyle="#39a96b";ctx.lineWidth=1;
-  const scanY=((t*22)%H);ctx.beginPath();ctx.moveTo(0,scanY);ctx.lineTo(W,scanY);ctx.stroke();
-  ctx.globalAlpha=1;
-  ctx.lineWidth=30;ctx.strokeStyle="#b8c8d2";ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);for(let i=1;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);ctx.stroke();
+  // Right-side incoming indicators: enemies outside the viewport are telegraphed without revealing their exact position.\n  const incomingEnemies=state.enemies.filter(e=>e.x>W);\n  ctx.globalAlpha=.5+.15*Math.sin(t*2);\n  ctx.fillStyle="#d94b4b";ctx.fillRect(W-4,106,2,58);\n  for(let i=0;i<Math.min(4,incomingEnemies.length);i++){const yy=112+i*12;ctx.beginPath();ctx.moveTo(W-10,yy);ctx.lineTo(W-2,yy+4);ctx.lineTo(W-10,yy+8);ctx.strokeStyle="#d94b4b";ctx.lineWidth=2;ctx.stroke()}\n  ctx.globalAlpha=.35;\n  ctx.strokeStyle="#39a96b";ctx.lineWidth=1;\n  const scanY=((t*22)%H);ctx.beginPath();ctx.moveTo(0,scanY);ctx.lineTo(W,scanY);ctx.stroke();\n  ctx.globalAlpha=1;\n  // Defense-line marker keeps the protected left-side boundary readable while remaining non-blocking.\n  ctx.globalAlpha=.55;ctx.strokeStyle="#39a96b";ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(48,103);ctx.lineTo(48,167);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;\n  ctx.lineWidth=30;ctx.strokeStyle="#b8c8d2";ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);for(let i=1;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);ctx.stroke();
   ctx.lineWidth=2;ctx.strokeStyle="#6f8798";ctx.stroke();
   drawBase(24,PLAYER.y);drawHero(PLAYER.x,PLAYER.y);
   for(const e of state.enemies)drawEnemy(e);
@@ -666,8 +659,7 @@ function drawShot(s){
   ctx.fillStyle=s.type==="hero"?activeWeapon().color:"#f0c84b";
   ctx.fillRect(s.x|0,s.y|0,s.type==="subRocket"?5:3,s.type==="subRocket"?5:3);
 }
-function updateHUD(){$("gold").textContent=Math.floor(state.sp);$("hp").textContent=Math.max(0,Math.ceil(state.hp));$("wave").textContent=state.wave;$("enhanceLevel").textContent=activeWeapon().short+" // "+state.heroWeaponAmmo+"/"+heroMagazineCapacity()+" // SP "+Math.floor(state.sp)}
-function flash(text){$("message").textContent=text;$("message").classList.remove("hidden");clearTimeout(flash.timer);flash.timer=setTimeout(()=>$("message").classList.add("hidden"),1300)}
+function updateHUD(){$("gold").textContent=Math.floor(state.sp);$("hp").textContent=Math.max(0,Math.ceil(state.hp));$("wave").textContent=state.wave;const incoming=state.enemies.filter(e=>e.x>W).length+state.phaseQueue.filter(e=>e.at>=state.phaseElapsed).length;$("incoming").textContent=incoming;$("enhanceLevel").textContent=activeWeapon().short+" // "+state.heroWeaponAmmo+"/"+heroMagazineCapacity()+" // SP "+Math.floor(state.sp)}function flash(text){$("message").textContent=text;$("message").classList.remove("hidden");clearTimeout(flash.timer);flash.timer=setTimeout(()=>$("message").classList.add("hidden"),1300)}
 function endGame(win){state.running=false;state.waveActive=false;$("upgradePanel").classList.add("hidden");$("gameOver").classList.add("hidden");if(window.MONAXIA_FEATURES?.result)window.MONAXIA_FEATURES.result(win?"clear":"defeat");}
 function point(ev){const r=canvas.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
 window.addEventListener("keydown",ev=>{if(ev.key==="ArrowLeft"||ev.key==="a")state.moveLeft=true;if(ev.key==="ArrowRight"||ev.key==="d")state.moveRight=true;});window.addEventListener("keyup",ev=>{if(ev.key==="ArrowLeft"||ev.key==="a")state.moveLeft=false;if(ev.key==="ArrowRight"||ev.key==="d")state.moveRight=false;});function pauseForFocusLoss(){if(!state.running)return;state.focusPaused=true;state.moveLeft=false;state.moveRight=false;state.firing=false;state.last=performance.now();}function resumeFromFocus(){if(!state.focusPaused)return;state.focusPaused=false;state.last=performance.now();flash("SYSTEM // RESUME");}window.addEventListener("blur",pauseForFocusLoss);window.addEventListener("focus",resumeFromFocus);document.addEventListener("visibilitychange",()=>document.hidden?pauseForFocusLoss():resumeFromFocus());
