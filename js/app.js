@@ -246,7 +246,7 @@ function spawnSpecialProjectile(e,data,angle){
   }
 }
 function eliteAttack(e){
-  const data=enemySpecialData(e);if(!data)return;
+  const data=enemySpecialData(e);if(!data)return;e.attackState="special";
   const pattern=e.attackPattern=(e.attackPattern||0)%data.attacks.length;e.attackPattern++;
   const attack=data.attacks[pattern];
   const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
@@ -272,7 +272,7 @@ function eliteAttack(e){
   }
 }
 function bossSpecial(e){
-  const data=enemySpecialData(e);if(!data)return;
+  const data=enemySpecialData(e);if(!data)return;e.attackState="special";
   const pattern=e.attackPattern=(e.attackPattern||0)%data.attacks.length;e.attackPattern++;
   const attack=data.attacks[pattern],a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
   if(attack.type==="projectile"){
@@ -311,7 +311,7 @@ function updateEnemyAttacks(dt){
     if(e.specialCooldown!==undefined&&e.specialCooldown<90)e.specialCooldown=Math.max(0,e.specialCooldown-dt);
     if(e.dissipateTimer!==undefined){e.dissipateTimer-=dt;if(e.dissipateTimer<=0){const i=state.enemies.indexOf(e);if(i>=0)state.enemies.splice(i,1);continue}}
     if(e.chargeWarning){e.chargeWarning-=dt;if(e.chargeWarning<=0){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x),charge=enemySpecialData(e)?.charge||{};e.attackState="charge";e.chargeInvulnerable=true;e.chargeTimer=charge.duration??.65;e.chargeSpeed=charge.speed??520;e.chargeDamage=charge.damage??2;e.chargeDx=Math.cos(a);e.chargeDy=Math.sin(a);flash("SHOOTING BOSS // CHARGE");}continue}
-    if(e.chargeInvulnerable){e.chargeTimer-=dt;e.x+=e.chargeDx*e.chargeSpeed*dt;e.y+=e.chargeDy*e.chargeSpeed*dt;if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<10){if(state.defense.barrierActive){state.defense.barrierActive=false;state.barrierTimer=.35;flash("BARRIER // CHARGE BLOCKED")}else damagePlayer(e.attack*(e.chargeDamage??2),"bossCharge",e.x,e.y);e.chargeInvulnerable=false;e.chargeSpeed=0;e.chargeTimer=0;continue}if(e.chargeTimer<=0){e.chargeInvulnerable=false;e.chargeSpeed=0;e.attackState="idle"}continue}
+    if(e.chargeInvulnerable){e.chargeTimer-=dt;e.x+=e.chargeDx*e.chargeSpeed*dt;e.y+=e.chargeDy*e.chargeSpeed*dt;if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<10){if(state.defense.barrierActive){state.defense.barrierActive=false;state.barrierTimer=.35;flash("BARRIER // CHARGE BLOCKED")}else damagePlayer(e.attack*(e.chargeDamage??2),"bossCharge",e.x,e.y);e.chargeInvulnerable=false;e.chargeSpeed=0;e.chargeTimer=0;e.attackState="idle";continue}if(e.chargeTimer<=0){e.chargeInvulnerable=false;e.chargeSpeed=0;e.attackState="idle"}continue}
     if((e.type==="bossH"||e.type==="bossS"||e.type==="bossM")&&e.hp<e.maxHp*.5&&!e.phaseTriggered){e.phaseTriggered=true;e.defense*=.7;e.stunResistance*=.7;if(e.type==="bossH")e.attack*=2;if(e.type==="bossM")e.attack*=1.5;e.specialCooldown=1;flash("BOSS // SECOND PHASE");}
     if(e.type==="bossS"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0&&e.attackState==="idle"){
       e.specialCooldown=enemySpecialInterval(e);
