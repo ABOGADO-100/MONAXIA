@@ -417,7 +417,7 @@ const WAVE_DATA = [
   {wave:7,kind:"normal",compositions:["自爆包囲構築1"]},
   {wave:8,kind:"normal",compositions:["高速突破構築1","射撃型構築0"]},
   {wave:9,kind:"mass",compositions:["処理速度試験・序盤1"]},
-  {wave:10,kind:"normal",compositions:["中盤近接構築1"]},
+  {wave:10,kind:"boss",compositions:["重装ボス構築1","射撃ボス構築1","近接ボス構築1"],bossRandom:true},
   {wave:11,kind:"normal",compositions:["突破阻止構築1"]},
   {wave:12,kind:"normal",compositions:["中盤混成構築1"]},
   {wave:13,kind:"mass",compositions:["重装護衛構築1","防空突破構築1"]},
@@ -427,12 +427,12 @@ const WAVE_DATA = [
   {wave:17,kind:"normal",compositions:["終盤入口総合構築1"]},
   {wave:18,kind:"mass",compositions:["エリート護衛構築1","弾幕構築1"]},
   {wave:19,kind:"normal",compositions:["エリート前哨構築1"]},
-  {wave:20,kind:"normal",compositions:["エリート強襲構築1"]},
+  {wave:20,kind:"boss",compositions:["重装ボス構築1","射撃ボス構築1","近接ボス構築1"],bossRandom:true},
   {wave:21,kind:"mass",compositions:["終盤圧迫構築1","終盤弾幕構築1"]},
   {wave:22,kind:"normal",compositions:["決戦前哨構築1"]},
   {wave:23,kind:"mass",compositions:["最終防衛構築1"]},
   {wave:24,kind:"mass",compositions:["最終決戦構築1"]},
-  {wave:25,kind:"boss",compositions:["重装ボス構築1","射撃ボス構築1","近接ボス構築1"],bossRandom:true}
+  {wave:25,kind:"normal",compositions:["終盤総合構築1"]}
 ];
 
 function buildEndlessWaveConfig(wave){
