@@ -330,14 +330,36 @@ const WAVE_DATA = [
 
 function growthCurveValue(curve,wave){const base=curve?.base??0;const perWave=curve?.perWave??0;return base+Math.max(0,wave-1)*perWave;}
 
+function calculateDifficultyScore(report,baseline){
+  if(!report||!baseline)return 1;
+  const hpRatio=baseline.totalHp>0?Math.max(.01,report.totalHp/baseline.totalHp):1;
+  const attackRatio=baseline.totalAttack>0?Math.max(.01,report.totalAttack/baseline.totalAttack):1;
+  const pressureRatio=baseline.totalAttackPressure>0?Math.max(.01,report.totalAttackPressure/baseline.totalAttackPressure):1;
+  const countRatio=baseline.totalEnemies>0?Math.max(.01,report.totalEnemies/baseline.totalEnemies):1;
+  return Math.pow(hpRatio,.30)*Math.pow(attackRatio,.25)*Math.pow(pressureRatio,.30)*Math.pow(countRatio,.15);
+}
+
 function buildWaveBalanceDiagnostics(playerGrowth=1){
   const reports=WAVE_DATA.map(w=>getWaveBalanceReport(w.wave,playerGrowth)).filter(Boolean);
+  const normalReports=reports.filter(r=>r.kind!=="boss");
+  const baseline=normalReports[0];
+  const endpoint=normalReports[normalReports.length-1];
+  const endpointScore=calculateDifficultyScore(endpoint,baseline);
+  const firstWave=normalReports[0]?.wave??1;
+  const lastWave=normalReports[normalReports.length-1]?.wave??firstWave;
+
   return reports.map((report,i)=>{
     const prev=reports[i-1];
     const hpRatio=prev&&prev.totalHp>0?report.totalHp/prev.totalHp:1;
     const attackRatio=prev&&prev.totalAttack>0?report.totalAttack/prev.totalAttack:1;
     const attackPressureRatio=prev&&prev.totalAttackPressure>0?report.totalAttackPressure/prev.totalAttackPressure:1;
     const enemyCountRatio=prev&&prev.totalEnemies>0?report.totalEnemies/prev.totalEnemies:1;
+    const difficultyScore=calculateDifficultyScore(report,baseline);
+    const progress=lastWave>firstWave?Math.max(0,Math.min(1,(report.wave-firstWave)/(lastWave-firstWave))):0;
+    const targetDifficultyScore=report.kind==="boss"
+      ? Math.max(endpointScore*1.15,difficultyScore)
+      : Math.pow(Math.max(1,endpointScore),progress);
+    const difficultyRatio=targetDifficultyScore>0?difficultyScore/targetDifficultyScore:1;
     const warnings=[];
     if(i>0){
       if(hpRatio>2.5)warnings.push("TOTAL_HP_SPIKE");
@@ -356,9 +378,23 @@ function buildWaveBalanceDiagnostics(playerGrowth=1){
       if(attackRatio<.6)warnings.push("TOTAL_ATTACK_DROP");
       if(attackPressureRatio<.6)warnings.push("ATTACK_PRESSURE_DROP");
     }
+    if(report.kind!=="boss"){
+      if(difficultyRatio>1.25)warnings.push("TARGET_DIFFICULTY_HIGH");
+      else if(difficultyRatio<.80)warnings.push("TARGET_DIFFICULTY_LOW");
+    }
     if(report.kind==="mass"&&report.totalHp<=0)warnings.push("EMPTY_MASS_WAVE");
     if(report.bossRandom&&report.bossVariantReports?.length)warnings.push("BOSS_VARIANT_EXPECTED");
-    return {...report,hpRatio,attackRatio,attackPressureRatio,enemyCountRatio,warnings};
+    return {
+      ...report,
+      hpRatio,
+      attackRatio,
+      attackPressureRatio,
+      enemyCountRatio,
+      difficultyScore,
+      targetDifficultyScore,
+      difficultyRatio,
+      warnings
+    };
   });
 }
 
@@ -371,17 +407,21 @@ function buildWaveBalanceSummary(playerGrowth=1){
     hpRatio:Math.round(r.hpRatio*100)/100,
     attackRatio:Math.round(r.attackRatio*100)/100,
     attackPressureRatio:Math.round(r.attackPressureRatio*100)/100,
+    difficultyScore:Math.round(r.difficultyScore*100)/100,
+    targetDifficultyScore:Math.round(r.targetDifficultyScore*100)/100,
+    difficultyRatio:Math.round(r.difficultyRatio*100)/100,
     warnings:[...r.warnings]
   }));
 }
 
 function formatWaveBalanceReport(playerGrowth=1){
   const rows=buildWaveBalanceSummary(playerGrowth);
-  const header="WAVE | TYPE | ENEMIES | TOTAL HP | TOTAL ATK | ATK PRESSURE | HP x | ATK x | PRESSURE x | WARNINGS";
+  const header="WAVE | TYPE | ENEMIES | TOTAL HP | TOTAL ATK | ATK PRESSURE | HP x | ATK x | PRESSURE x | DIFF x | WARNINGS";
   const lines=rows.map(r=>[
     String(r.wave).padStart(2,"0"),String(r.kind).padEnd(6," "),String(r.enemies).padStart(3," "),
     String(r.totalHp).padStart(8," "),String(r.totalAttack).padStart(9," "),String(r.totalAttackPressure).padStart(13," "),
     r.hpRatio.toFixed(2).padStart(4," "),r.attackRatio.toFixed(2).padStart(5," "),r.attackPressureRatio.toFixed(2).padStart(9," "),
+    r.difficultyRatio.toFixed(2).padStart(5," "),
     r.warnings.join(",")||"-"
   ].join(" | "));
   return [header,...lines].join("\n");
