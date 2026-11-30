@@ -4,7 +4,7 @@ The game is hosted as a static site, so score storage must be provided by a smal
 
 ## Endpoints
 
-### GET /leaderboard?limit=100
+### GET /leaderboard?limit=100&playerId=<stable-player-id>
 
 Response:
 
@@ -67,3 +67,6 @@ No secret key belongs in this file.
 ## Suggested deployment
 
 Supabase is a good fit for the static GitHub Pages frontend because the database/API can live separately from the game. The SQL schema and server-side validation can be added once the Supabase project is connected.
+
+### Player identity
+The browser generates a stable local playerId and sends it with leaderboard requests. Ranking deduplication is performed by playerId, so changing the nickname does not create a second ranking entry on the same browser. Legacy rows without playerId fall back to normalized name deduplication. This is an identity convenience, not an anti-cheat mechanism; score verification should be added before public release.
