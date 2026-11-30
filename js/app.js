@@ -907,10 +907,12 @@ function updateAimFromFireControl(ev){
   state.facing=state.aim.x<0?-1:1;
 }
 canvas.addEventListener("pointermove",ev=>{
+  if(ev.pointerType==="touch")return;
   if(!state.running)return;
   const p=point(ev),dx=p.x-PLAYER.x,dy=p.y-PLAYER.y,len=Math.hypot(dx,dy)||1;state.aim={x:dx/len,y:dy/len};
 });
 canvas.addEventListener("pointerdown",ev=>{
+  if(ev.pointerType==="touch")return;
   if(state.running&&!$("upgradePanel").classList.contains("hidden"))return;
   if(!state.running)return;
   const p=point(ev),dx=p.x-PLAYER.x,dy=p.y-PLAYER.y,len=Math.hypot(dx,dy)||1;
@@ -919,7 +921,8 @@ canvas.addEventListener("pointerdown",ev=>{
 canvas.addEventListener("pointerup",ev=>{ev.preventDefault();state.firing=false});
 canvas.addEventListener("pointercancel",ev=>{ev.preventDefault();state.firing=false});
 canvas.addEventListener("pointerleave",()=>state.firing=false);
-$("supportBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();activateSupport()});
+$("supportBtn").addEventListener("pointerdown",ev=>{if(ev.pointerType==="touch")return;ev.preventDefault();activateSupport()});
+$("supportBtn").addEventListener("touchstart",ev=>{ev.preventDefault();if(state.running)activateSupport()},{passive:false});
 const movePad=$("movePadBtn");
 let movePointerId=null;
 function setMovePadDirection(ev){
@@ -936,23 +939,72 @@ function stopMovePad(ev){
   if(pointerId!==null&&movePad.hasPointerCapture?.(pointerId))movePad.releasePointerCapture(pointerId);
 }
 movePad.addEventListener("pointerdown",ev=>{
+  if(ev.pointerType==="touch")return;
   if(!state.running)return;
   ev.preventDefault();movePointerId=ev.pointerId;movePad.setPointerCapture?.(ev.pointerId);setMovePadDirection(ev);
 });
+let moveTouchId=null;
+function setMoveTouchDirection(touch){
+  const rect=movePad.getBoundingClientRect();
+  const direction=touch.clientX<rect.left+rect.width/2?"left":"right";
+  state.moveLeft=state.running&&direction==="left";
+  state.moveRight=state.running&&direction==="right";
+  movePad.dataset.active=direction;
+}
+function stopMoveTouch(){moveTouchId=null;state.moveLeft=false;state.moveRight=false;movePad.dataset.active="";}
+movePad.addEventListener("touchstart",ev=>{
+  if(!state.running)return;
+  ev.preventDefault();
+  const touch=ev.changedTouches[0];
+  if(!touch)return;
+  moveTouchId=touch.identifier;setMoveTouchDirection(touch);
+},{passive:false});
+movePad.addEventListener("touchmove",ev=>{
+  if(moveTouchId===null)return;
+  ev.preventDefault();
+  for(const touch of ev.changedTouches){if(touch.identifier===moveTouchId){setMoveTouchDirection(touch);break;}}
+},{passive:false});
+movePad.addEventListener("touchend",ev=>{for(const touch of ev.changedTouches){if(touch.identifier===moveTouchId){stopMoveTouch();break;}}},{passive:false});
+movePad.addEventListener("touchcancel",ev=>{for(const touch of ev.changedTouches){if(touch.identifier===moveTouchId){stopMoveTouch();break;}}},{passive:false});
 movePad.addEventListener("pointermove",ev=>{if(movePointerId===ev.pointerId)setMovePadDirection(ev)});
 movePad.addEventListener("pointerup",stopMovePad);
 movePad.addEventListener("pointercancel",stopMovePad);
 movePad.addEventListener("lostpointercapture",()=>{state.moveLeft=false;state.moveRight=false;movePointerId=null;movePad.dataset.active=""});
 
-$("dodgeBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)dodge()});
-$("barrierBtn").addEventListener("pointerdown",ev=>{ev.preventDefault();if(state.running)deployBarrier()});
+$("dodgeBtn").addEventListener("pointerdown",ev=>{if(ev.pointerType==="touch")return;ev.preventDefault();if(state.running)dodge()});
+$("dodgeBtn").addEventListener("touchstart",ev=>{ev.preventDefault();if(state.running)dodge()},{passive:false});
+$("barrierBtn").addEventListener("pointerdown",ev=>{if(ev.pointerType==="touch")return;ev.preventDefault();if(state.running)deployBarrier()});
+$("barrierBtn").addEventListener("touchstart",ev=>{ev.preventDefault();if(state.running)deployBarrier()},{passive:false});
 $("fireBtn").addEventListener("pointerdown",ev=>{
+  if(ev.pointerType==="touch")return;
   ev.preventDefault();
   if(!state.running)return;
   updateAimFromFireControl(ev);
   state.firing=true;
   ev.currentTarget.setPointerCapture?.(ev.pointerId);
 });
+let fireTouchId=null;
+function fireTouchPoint(touch){
+  const rect=$("fireBtn").getBoundingClientRect();
+  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+  let dx=touch.clientX-cx,dy=touch.clientY-cy,len=Math.hypot(dx,dy);
+  if(len<4)return;
+  state.aim={x:dx/len,y:dy/len};state.facing=state.aim.x<0?-1:1;
+}
+$("fireBtn").addEventListener("touchstart",ev=>{
+  ev.preventDefault();
+  if(!state.running)return;
+  const touch=ev.changedTouches[0];
+  if(!touch)return;
+  fireTouchId=touch.identifier;fireTouchPoint(touch);state.firing=true;
+},{passive:false});
+$("fireBtn").addEventListener("touchmove",ev=>{
+  if(fireTouchId===null)return;
+  ev.preventDefault();
+  for(const touch of ev.changedTouches){if(touch.identifier===fireTouchId){fireTouchPoint(touch);break;}}
+},{passive:false});
+$("fireBtn").addEventListener("touchend",ev=>{for(const touch of ev.changedTouches){if(touch.identifier===fireTouchId){fireTouchId=null;state.firing=false;break;}}},{passive:false});
+$("fireBtn").addEventListener("touchcancel",ev=>{fireTouchId=null;state.firing=false;},{passive:false});
 $("fireBtn").addEventListener("pointermove",ev=>{
   if(state.firing)updateAimFromFireControl(ev);
 });
