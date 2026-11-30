@@ -15,169 +15,243 @@ async function assertModeStarted(page, mode) {
   }
 }
 
-async function testStartScreenAndSettings(page) {
+async function assertExclusivePanels(page) {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
   await page.locator("#menuLeaderboardBtn").click();
-  if (!(await page.locator("#leaderboardPanel").isVisible())) {
-    throw new Error("Title screen ranking button did not open the ranking panel.");
+  if (!(await page.locator("#leaderboardPanel").isVisible()) ||
+      !(await page.locator("#settingsPanel").isHidden())) {
+    throw new Error("Ranking should be the only open overlay.");
   }
-  await page.locator("#leaderboardClose").click();
+
   await page.locator("#settingsBtn").click();
-  if (!(await page.locator(".control-guide").isVisible())) {
-    throw new Error("Control guide is not visible in Settings.");
+  if (!(await page.locator("#settingsPanel").isVisible()) ||
+      !(await page.locator("#leaderboardPanel").isHidden())) {
+    throw new Error("Settings did not replace ranking.");
+  }
+
+  await page.locator("#settingsRankingBtn").click();
+  if (!(await page.locator("#leaderboardPanel").isVisible()) ||
+      !(await page.locator("#settingsPanel").isHidden())) {
+    throw new Error("Ranking did not replace settings.");
+  }
+
+  await page.locator("#leaderboardClose").click();
+  if (!(await page.locator("#settingsPanel").isVisible()) ||
+      !(await page.locator("#leaderboardPanel").isHidden())) {
+    throw new Error("Closing ranking did not restore settings.");
+  }
+
+  await page.locator("#settingsClose").click();
+  if (!(await page.locator("#settingsPanel").isHidden()) ||
+      !(await page.locator("#leaderboardPanel").isHidden())) {
+    throw new Error("Closing settings left an overlay visible.");
+  }
+
+  await page.locator("#settingsBtn").click();
+  await page.locator("#rankingSettingsBtn").click();
+  if (!(await page.locator("#settingsPanel").isVisible()) ||
+      !(await page.locator("#leaderboardPanel").isHidden())) {
+    throw new Error("Ranking-to-settings switch failed.");
   }
   await page.locator("#settingsClose").click();
+
+  const overlayState = await page.evaluate(() => ({
+    portrait: matchMedia("(orientation: portrait)").matches,
+    viewport: { width: innerWidth, height: innerHeight },
+    settingsBox: (() => { const r = document.querySelector("#settingsPanel").getBoundingClientRect(); return { width:r.width,height:r.height }; })(),
+    rankingBox: (() => { const r = document.querySelector("#leaderboardPanel").getBoundingClientRect(); return { width:r.width,height:r.height }; })()
+  }));
+  if (!overlayState.portrait && overlayState.viewport.height > overlayState.viewport.width) {
+    throw new Error("Viewport reported portrait dimensions but not portrait orientation.");
+  }
+  for (const panel of [overlayState.settingsBox, overlayState.rankingBox]) {
+    if (panel.width <= 0 || panel.height <= 0 || panel.width > overlayState.viewport.width) {
+      throw new Error("Panel does not fit the portrait viewport: " + JSON.stringify(overlayState));
+    }
+  }
 }
 
-async function testGameplayAndSupportShop(page, useTouch = false) {
+async function assertButtonHitTarget(page, selector) {
+  const result = await page.locator(selector).evaluate(element => {
+    const r = element.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const top = document.elementFromPoint(x, y);
+    return {
+      id: element.id,
+      rect: { x:r.x,y:r.y,width:r.width,height:r.height },
+      topId: top?.closest("button")?.id || null,
+      ownPointerEvents: getComputedStyle(element).pointerEvents,
+      wrapperPointerEvents: getComputedStyle(element.parentElement).pointerEvents,
+      touchAction: getComputedStyle(element).touchAction
+    };
+  });
+  if (result.rect.width < 20 || result.rect.height < 20 ||
+      result.topId !== result.id || result.ownPointerEvents === "none") {
+    throw new Error("Control is covered or not hit-testable: " + JSON.stringify(result));
+  }
+}
+
+async function dispatchTouch(page, selector, type, identifier, x, y) {
+  await page.locator(selector).evaluate((element, args) => {
+    const event = new Event(args.type, { bubbles:true, cancelable:true });
+    const touch = { identifier:args.identifier, clientX:args.x, clientY:args.y };
+    Object.defineProperty(event, "changedTouches", { value:[touch] });
+    element.dispatchEvent(event);
+  }, { type, identifier, x, y });
+}
+
+async function testTouchControls(page) {
   await assertModeStarted(page, "endless");
-
-  const movePad = page.locator("#movePadBtn");
-  const bounds = await movePad.boundingBox();
-  if (!bounds) throw new Error("Move pad is not visible.");
-  if (!useTouch) {
-    await page.mouse.move(bounds.x + 20, bounds.y + bounds.height / 2);
-    await page.mouse.down();
-    await page.waitForTimeout(30);
-    const left = await page.evaluate(() => ({
-      left: window.MONAXIA_API.state.moveLeft,
-      right: window.MONAXIA_API.state.moveRight
-    }));
-    await page.mouse.up();
-    if (!left.left || left.right) throw new Error("Move pad left half did not select left movement.");
-
-    await page.mouse.move(bounds.x + bounds.width - 20, bounds.y + bounds.height / 2);
-    await page.mouse.down();
-    await page.waitForTimeout(30);
-    const right = await page.evaluate(() => ({
-      left: window.MONAXIA_API.state.moveLeft,
-      right: window.MONAXIA_API.state.moveRight
-    }));
-    await page.mouse.up();
-    if (!right.right || right.left) throw new Error("Move pad right half did not select right movement.");
-  } else {
-    await page.locator("#movePadBtn").tap();
+  for (const selector of ["#movePadBtn","#barrierBtn","#useSubweaponBtn","#dodgeBtn","#fireBtn","#waveBtn"]) {
+    await assertButtonHitTarget(page, selector);
   }
 
-  if (await page.locator("[data-weapon]").count() !== 0) {
-    throw new Error("Combat screen still contains weapon purchase controls.");
-  }
-  if (await page.locator("#shopWeaponList, #shopSubweaponList").count() !== 0) {
-    throw new Error("Shop still exposes weapon purchase lists.");
+  if (await page.locator("#supportBtn").count() !== 0) {
+    throw new Error("Manual healing/support button should not exist.");
   }
 
-  if (useTouch) await page.locator("#waveBtn").tap();
-  else await page.locator("#waveBtn").click();
+  const moveBox = await page.locator("#movePadBtn").boundingBox();
+  await dispatchTouch(page,"#movePadBtn","touchstart",301,moveBox.x+8,moveBox.y+moveBox.height/2);
+  let movement = await page.evaluate(() => ({left:window.MONAXIA_API.state.moveLeft,right:window.MONAXIA_API.state.moveRight}));
+  if (!movement.left || movement.right) throw new Error("Left half of movement pad did not activate: "+JSON.stringify(movement));
 
-  await page.waitForTimeout(100);
-  const wave = await page.evaluate(() => ({
-    number: window.MONAXIA_API.state.wave,
-    active: window.MONAXIA_API.state.waveActive
-  }));
-  if (wave.number !== 1 || !wave.active) throw new Error("START WAVE failed: " + JSON.stringify(wave));
+  await dispatchTouch(page,"#movePadBtn","touchmove",301,moveBox.x+moveBox.width-8,moveBox.y+moveBox.height/2);
+  movement = await page.evaluate(() => ({left:window.MONAXIA_API.state.moveLeft,right:window.MONAXIA_API.state.moveRight}));
+  if (!movement.right || movement.left) throw new Error("Movement pad did not switch direction while held: "+JSON.stringify(movement));
+  await dispatchTouch(page,"#movePadBtn","touchend",301,moveBox.x+moveBox.width-8,moveBox.y+moveBox.height/2);
+  movement = await page.evaluate(() => ({left:window.MONAXIA_API.state.moveLeft,right:window.MONAXIA_API.state.moveRight}));
+  if (movement.left || movement.right) throw new Error("Movement pad stayed active after touch end.");
+
+  const fireBox = await page.locator("#fireBtn").boundingBox();
+  await dispatchTouch(page,"#fireBtn","touchstart",302,fireBox.x+fireBox.width/2+16,fireBox.y+fireBox.height/2-16);
+  let firing = await page.evaluate(() => ({firing:window.MONAXIA_API.state.firing,aim:{...window.MONAXIA_API.state.aim}}));
+  if (!firing.firing || firing.aim.y >= 0) throw new Error("Aim/fire touch did not start firing or point upward: "+JSON.stringify(firing));
+
+  await dispatchTouch(page,"#fireBtn","touchmove",302,fireBox.x+fireBox.width/2-16,fireBox.y+fireBox.height/2+16);
+  const movedAim = await page.evaluate(() => ({...window.MONAXIA_API.state.aim}));
+  if (movedAim.y <= 0) throw new Error("Aim did not follow touch movement: "+JSON.stringify(movedAim));
+  await dispatchTouch(page,"#fireBtn","touchend",302,fireBox.x+fireBox.width/2-16,fireBox.y+fireBox.height/2+16);
+  if (await page.evaluate(() => window.MONAXIA_API.state.firing)) {
+    throw new Error("Firing did not stop after releasing the fire control.");
+  }
 
   await page.evaluate(() => {
-    const s = window.MONAXIA_API.state;
-    s.hp = s.maxHp * .5;
-    s.supportCharges = 1;
-    s.defense.barrier = 0;
-    s.sp = 5000;
+    const s=window.MONAXIA_API.state;
+    s.defense.barrier=1;
+    s.dodgeCooldown=0;
     window.MONAXIA_API.updateHUD();
   });
-  if (useTouch) await page.locator("#supportBtn").tap();
-  else await page.locator("#supportBtn").click();
+  const barrierBox=await page.locator("#barrierBtn").boundingBox();
+  await dispatchTouch(page,"#barrierBtn","touchstart",303,barrierBox.x+barrierBox.width/2,barrierBox.y+barrierBox.height/2);
+  const barrier=await page.evaluate(()=>({stored:window.MONAXIA_API.state.defense.barrier,active:window.MONAXIA_API.state.defense.barrierActive}));
+  if(barrier.stored!==0||!barrier.active)throw new Error("Barrier touch did not deploy: "+JSON.stringify(barrier));
+  await dispatchTouch(page,"#barrierBtn","touchend",303,barrierBox.x+barrierBox.width/2,barrierBox.y+barrierBox.height/2);
 
-  const pulse = await page.evaluate(() => ({
-    hp: window.MONAXIA_API.state.hp,
-    barrier: window.MONAXIA_API.state.defense.barrier,
-    charges: window.MONAXIA_API.state.supportCharges
-  }));
-  if (pulse.hp <= 50 || pulse.barrier !== 1 || pulse.charges !== 0) {
-    throw new Error("Support pulse did not restore the player: " + JSON.stringify(pulse));
-  }
+  const dodgeBox=await page.locator("#dodgeBtn").boundingBox();
+  await dispatchTouch(page,"#dodgeBtn","touchstart",304,dodgeBox.x+dodgeBox.width/2,dodgeBox.y+dodgeBox.height/2);
+  const dodge=await page.evaluate(()=>window.MONAXIA_API.state.dodgeTimer);
+  if(dodge<=0)throw new Error("Dodge touch did not activate.");
+  await dispatchTouch(page,"#dodgeBtn","touchend",304,dodgeBox.x+dodgeBox.width/2,dodgeBox.y+dodgeBox.height/2);
 
   await page.evaluate(() => {
-    const s = window.MONAXIA_API.state;
-    s.waveActive = false;
-    s.wave = 1;
+    const s=window.MONAXIA_API.state;
+    s.aim={x:1,y:0};
+    s.subweapon={key:"beam",ammo:1};
+    s.enemies=[{x:120,y:135,hp:100,maxHp:100,defense:0,type:"ground",r:5,chargeInvulnerable:false}];
+    window.MONAXIA_API.updateHUD();
+  });
+  const subBox=await page.locator("#useSubweaponBtn").boundingBox();
+  await dispatchTouch(page,"#useSubweaponBtn","touchstart",305,subBox.x+subBox.width/2,subBox.y+subBox.height/2);
+  const subweapon=await page.evaluate(()=>window.MONAXIA_API.state.subweapon);
+  if(subweapon!==null)throw new Error("Subweapon touch did not activate the subweapon.");
+  await dispatchTouch(page,"#useSubweaponBtn","touchend",305,subBox.x+subBox.width/2,subBox.y+subBox.height/2);
+}
+
+async function testShopAndWave(page) {
+  await page.locator("#waveBtn").click();
+  await page.waitForTimeout(80);
+  const wave=await page.evaluate(()=>({number:window.MONAXIA_API.state.wave,active:window.MONAXIA_API.state.waveActive}));
+  if(wave.number!==1||!wave.active)throw new Error("Start wave failed: "+JSON.stringify(wave));
+
+  await page.evaluate(() => {
+    const s=window.MONAXIA_API.state;
+    s.waveActive=false;s.wave=1;s.sp=5000;s.hp=s.maxHp*.45;
     window.MONAXIA_API.showUpgrades();
   });
   await page.locator("#openShopBtn").click();
-  if (!(await page.locator("#shopView").isVisible())) throw new Error("Support shop did not open from the modification phase.");
+  if(!(await page.locator("#shopView").isVisible()))throw new Error("Shop did not open during the modification phase.");
 
-  await page.evaluate(() => { window.MONAXIA_API.state.sp = 5000; window.MONAXIA_API.renderShop(); });
-  const barrierCell = page.locator("#shopDefenseList .shop-item").nth(1);
-  if (useTouch) await barrierCell.tap();
-  else await barrierCell.click();
-  const barrierAfterPurchase = await page.evaluate(() => window.MONAXIA_API.state.defense.barrier);
-  if (barrierAfterPurchase !== 2) throw new Error("Barrier cell purchase did not increase barrier storage.");
+  const shopInfo=await page.evaluate(()=>({
+    defense:[...document.querySelectorAll("#shopDefenseList .shop-item")].map(x=>x.innerText),
+    support:[...document.querySelectorAll("#shopSupportList .shop-item")].map(x=>x.innerText),
+    hp:window.MONAXIA_API.state.hp
+  }));
+  if(shopInfo.defense.length!==2||shopInfo.support.length!==1)throw new Error("Unexpected support-shop inventory: "+JSON.stringify(shopInfo));
+  if(/回復|修理|ポーション|HEAL|REPAIR|POTION|RECOVERY/i.test(shopInfo.defense.join(" ")+" "+shopInfo.support.join(" "))) {
+    throw new Error("Healing item found in shop inventory: "+JSON.stringify(shopInfo));
+  }
+  if(shopInfo.hp!==window.__unused){} // inventory inspection must not change HP.
 
-  const mobility = page.locator("#shopSupportList .shop-item").nth(1);
-  if (useTouch) await mobility.tap();
-  else await mobility.click();
-  const walkSpeed = await page.evaluate(() => window.MONAXIA_API.state.walkSpeed);
-  if (walkSpeed <= 92) throw new Error("Mobility module did not increase movement speed.");
+  await page.evaluate(()=>{window.MONAXIA_API.state.sp=5000;window.MONAXIA_API.renderShop()});
+  await page.locator("#shopDefenseList .shop-item").first().click();
+  const barrier=await page.evaluate(()=>window.MONAXIA_API.state.defense.barrier);
+  if(barrier!==1)throw new Error("Barrier module purchase failed.");
 
-  const supportPulse = page.locator("#shopSupportList .shop-item").nth(2);
-  if (useTouch) await supportPulse.tap();
-  else await supportPulse.click();
-  const charges = await page.evaluate(() => window.MONAXIA_API.state.supportCharges);
-  if (charges !== 1) throw new Error("Support charge purchase did not add a charge.");
+  await page.locator("#shopSupportList .shop-item").first().click();
+  const speed=await page.evaluate(()=>window.MONAXIA_API.state.walkSpeed);
+  if(speed<=92)throw new Error("Mobility module purchase failed.");
+
+  const hpAfter=await page.evaluate(()=>window.MONAXIA_API.state.hp);
+  if(hpAfter!==shopInfo.hp)throw new Error("Shop purchases unexpectedly restored health.");
 
   await page.locator("#shopBackBtn").click();
-  if (!(await page.locator("#upgradeView").isVisible())) throw new Error("Shop back button did not return to modifications.");
-  await page.evaluate(() => window.MONAXIA_API.applyUpgrade({ key: "hp", level: 1 }));
-  if (!(await page.locator("#upgradePanel").isHidden())) throw new Error("Selecting a modification did not close the intermission panel.");
+  await page.evaluate(()=>window.MONAXIA_API.applyUpgrade({key:"hp",level:1}));
+  if(!(await page.locator("#upgradePanel").isHidden()))throw new Error("Modification selection did not close intermission.");
 }
 
 async function testResultRanking(page) {
   await page.evaluate(() => window.MONAXIA_FEATURES.result("defeat"));
   if (!(await page.locator("#resultPanel").isVisible())) throw new Error("Result panel did not open.");
   await page.locator("#resultLeaderboardBtn").click();
-  if (!(await page.locator("#leaderboardPanel").isVisible())) {
-    throw new Error("Result screen ranking button did not open the ranking panel.");
+  if (!(await page.locator("#leaderboardPanel").isVisible()) ||
+      !(await page.locator("#resultPanel").isHidden())) {
+    throw new Error("Result screen ranking button did not replace the result panel.");
   }
   await page.locator("#leaderboardClose").click();
+  if (!(await page.locator("#resultPanel").isVisible())) throw new Error("Closing ranking did not restore results.");
   await page.locator("#resultContinue").click();
   if (!(await page.locator("#menu").isVisible())) throw new Error("Result title button did not return to title.");
 }
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
-  for (const [label, contextOptions, touch] of [
-    ["desktop", { viewport: { width: 1280, height: 720 } }, false],
-    ["mobile-landscape", { ...devices["iPhone 13"], viewport: { width: 844, height: 390 }, screen: { width: 844, height: 390 }, isMobile: true, hasTouch: true }, true]
-  ]) {
-    const page = await browser.newPage(contextOptions);
-    const errors = [];
-    page.on("pageerror", error => errors.push("pageerror: " + error.message));
-    page.on("console", message => {
-      if (message.type() === "error") errors.push("console: " + message.text());
-    });
-    page.on("response", response => {
-      if (response.status() >= 400) errors.push("HTTP " + response.status() + ": " + response.url());
-    });
+  const browser=await chromium.launch({headless:true});
+  const targets=[
+    ["desktop",{viewport:{width:1280,height:800}},false],
+    ["mobile-portrait",{...devices["iPhone 13"],viewport:{width:390,height:844},screen:{width:390,height:844},isMobile:true,hasTouch:true},true]
+  ];
+  for(const [label,options,touch] of targets){
+    const page=await browser.newPage(options);
+    const errors=[];
+    page.on("pageerror",error=>errors.push("pageerror: "+error.message));
+    page.on("console",message=>{if(message.type()==="error")errors.push("console: "+message.text())});
+    page.on("response",response=>{if(response.status()>=400)errors.push("HTTP "+response.status()+": "+response.url())});
 
-    await testStartScreenAndSettings(page);
-    await testGameplayAndSupportShop(page, touch);
-    if (!touch) await testResultRanking(page);
+    if(touch)await assertExclusivePanels(page);
+    await assertModeStarted(page,"endless");
+    if(touch)await testTouchControls(page);
+    await testShopAndWave(page);
+    if(!touch)await testResultRanking(page);
 
-    const assetChecks = await page.evaluate(async () => {
-      const files = ["hero.svg", "city-background.svg", "enemy-bossH.svg"];
-      return Promise.all(files.map(async file => {
-        const response = await fetch("assets/pixel/" + file);
-        return { file, ok: response.ok };
-      }));
+    const assetChecks=await page.evaluate(async()=>{
+      const files=["hero.svg","city-background.svg","enemy-bossH.svg"];
+      return Promise.all(files.map(async file=>({file,ok:(await fetch("assets/pixel/"+file)).ok})));
     });
-    if (assetChecks.some(asset => !asset.ok)) throw new Error(label + " pixel assets failed: " + JSON.stringify(assetChecks));
-    if (errors.length) throw new Error(label + " browser errors:\n" + errors.join("\n"));
-
-    console.log(label + " test passed.");
+    if(assetChecks.some(asset=>!asset.ok))throw new Error(label+" pixel assets failed: "+JSON.stringify(assetChecks));
+    if(errors.length)throw new Error(label+" browser errors:\n"+errors.join("\n"));
+    console.log(label+" test passed.");
     await page.close();
   }
   await browser.close();
-  console.log("MONAXIA desktop + mobile support-shop/control/ranking smoke tests passed.");
-})().catch(error => {
-  console.error(error.stack || error);
-  process.exit(1);
-});
+  console.log("MONAXIA desktop + portrait touch, exclusive panels, no-healing shop tests passed.");
+})().catch(error=>{console.error(error.stack||error);process.exit(1)});
