@@ -319,7 +319,7 @@ function updateEnemyAttacks(dt){
     if(e.type==="bossS"&&e.hp<e.maxHp*.5&&e.specialCooldown<=0&&e.attackState==="idle"){
       e.specialCooldown=enemySpecialInterval(e);
       bossSpecial(e);
-      e.chargePending=true;
+      e.chargePending=!!e.bossBeamWarning;
       continue
     }
     if(e.type==="bossS"&&e.bossBeamWarning){
@@ -341,6 +341,7 @@ function updateEnemyAttacks(dt){
         const ex=PLAYER.x-e.x,ey=PLAYER.y-e.y,along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
         if(along>=0&&perp<=(e.beamWidth??7))damagePlayer(e.attack*(e.beamDamage??1.15),"ranged",e.x,e.y);
         state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:e.beamLife??.25,enemyBeam:true,dx,dy});
+        e.attackState="idle";
       }
       continue
     }
@@ -351,6 +352,7 @@ function updateEnemyAttacks(dt){
         const ex=PLAYER.x-e.x,ey=PLAYER.y-e.y,along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
         if(along>=0&&along<=(e.swordRange??48)&&perp<=(e.swordWidth??10))damagePlayer(e.attack*(e.swordDamage??1.1),"melee",e.x,e.y);
         state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:e.swordLife??.2,enemySword:true,dx,dy});
+        e.attackState="idle";
       }
       continue
     }
@@ -361,8 +363,8 @@ function updateEnemyAttacks(dt){
           if(dist<=(e.slashRange??44))damagePlayer(e.attack*(e.slashDamage??.55),"melee",e.x,e.y);
           e.slashCount--;
           if(e.slashCount>0)e.slashTimer=e.slashInterval??.16;
-          else delete e.slashTimer;
-        }else delete e.slashTimer;
+          else {delete e.slashTimer;e.attackState="idle";}
+        }else {delete e.slashTimer;e.attackState="idle";}
       }
       continue
     }
@@ -379,7 +381,7 @@ function updateEnemyAttacks(dt){
       if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<10){
         damagePlayer(e.attack*1.35,"melee",e.x,e.y);e.thrustTimer=0;e.thrustSpeed=0;continue
       }
-      if(e.thrustTimer<=0)e.thrustSpeed=0;
+      if(e.thrustTimer<=0){e.thrustSpeed=0;e.attackState="idle";}
       continue
     }
     if(e.type==="bossM"&&e.swordComboWarning){
@@ -395,7 +397,7 @@ function updateEnemyAttacks(dt){
         if(along>=0&&along<=(e.swordComboRange??58)&&perp<=(e.swordComboPerp??12))damagePlayer(e.attack*(e.swordComboDamage??.5),"melee",e.x,e.y);
         state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:e.swordComboLife??.16,enemySword:true,dx,dy});
         e.swordComboCount--;e.swordComboTimer=e.swordComboCount>0?(e.swordComboInterval??.16):999;
-        if(e.swordComboCount<=0){delete e.swordComboCount;delete e.swordComboTimer}
+        if(e.swordComboCount<=0){delete e.swordComboCount;delete e.swordComboTimer;e.attackState="idle"}
       }
       continue
     }
@@ -411,7 +413,7 @@ function updateEnemyAttacks(dt){
       if(Math.hypot(e.x-PLAYER.x,e.y-PLAYER.y)<10){
         damagePlayer(e.attack*(e.bossThrustDamage??1.5),"melee",e.x,e.y);e.bossThrustTimer=0;e.bossThrustSpeed=0;continue
       }
-      if(e.bossThrustTimer<=0)e.bossThrustSpeed=0;
+      if(e.bossThrustTimer<=0){e.bossThrustSpeed=0;e.attackState="idle";}
       continue
     }
     if(e.type==="bossM"&&e.bossBeamWarning){
@@ -421,6 +423,7 @@ function updateEnemyAttacks(dt){
         const along=ex*dx+ey*dy,perp=Math.abs(ex*dy-ey*dx);
         if(along>=0&&perp<=(e.bossBeamWidth??10))damagePlayer(e.attack*(e.bossBeamDamage??1.2),"melee",e.x,e.y);
         state.particles.push({x:e.x,y:e.y,vx:0,vy:0,life:e.bossBeamLife??.22,enemyBeam:true,dx,dy});
+        e.attackState="idle";
       }
       continue
     }
