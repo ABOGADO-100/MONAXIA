@@ -193,6 +193,27 @@ const COMPOSITIONS = {
       [{enemy:"fast",count:4},{enemy:"slow",count:2}]
     ]
   },
+  "中盤近接構築1": {
+    firstWave:10,
+    phases:[
+      [{enemy:"fast",count:4},{enemy:"slow",count:1}],
+      [{enemy:"fast",count:3},{enemy:"slow",count:2}]
+    ]
+  },
+  "中盤混成構築1": {
+    firstWave:12,
+    phases:[
+      [{enemy:"ground",count:3},{enemy:"fast",count:3},{enemy:"medium",count:1}],
+      [{enemy:"ground",count:2},{enemy:"fast",count:2},{enemy:"medium",count:1}]
+    ]
+  },
+  "中盤鈍足構築1": {
+    firstWave:14,
+    phases:[
+      [{enemy:"slow",count:2},{enemy:"ground",count:3}],
+      [{enemy:"slow",count:1},{enemy:"medium",count:2},{enemy:"fast",count:2}]
+    ]
+  },
   "突破阻止構築1": {
     firstWave:11,
     phases:[
@@ -345,11 +366,11 @@ const WAVE_DATA = [
   {wave:7,kind:"normal",compositions:["自爆包囲構築1"]},
   {wave:8,kind:"normal",compositions:["高速突破構築1","射撃型構築0"]},
   {wave:9,kind:"mass",compositions:["処理速度試験・序盤1"]},
-  {wave:10,kind:"normal",compositions:["近接型構築1"]},
+  {wave:10,kind:"normal",compositions:["中盤近接構築1"]},
   {wave:11,kind:"normal",compositions:["突破阻止構築1"]},
-  {wave:12,kind:"normal",compositions:["高速突破構築1","自爆包囲構築1"]},
+  {wave:12,kind:"normal",compositions:["中盤混成構築1"]},
   {wave:13,kind:"mass",compositions:["重装護衛構築1","防空突破構築1"]},
-  {wave:14,kind:"normal",compositions:["鈍足構築1"]},
+  {wave:14,kind:"normal",compositions:["中盤鈍足構築1"]},
   {wave:15,kind:"mass",compositions:["プレイヤーキラー3"]},
   {wave:16,kind:"normal",compositions:["終盤防空突破構築1"]},
   {wave:17,kind:"normal",compositions:["総合混成構築0"]},
