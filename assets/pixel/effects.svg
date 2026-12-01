@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="32" viewBox="0 0 128 32" shape-rendering="crispEdges">
+<g transform="translate(0 0)">
+<path fill="#401b2b" d="M13 0h6v5h5v6h5v8h-5v6h-5v5h-6v-5H7v-6H2v-8h5V5h6z"/>
+<path fill="#e34e68" d="M15 2h2v7h4v4h5v4h-5v4h-4v7h-2v-7h-4v-4H6v-4h5V9h4z"/>
+<path fill="#ffe2e7" d="M15 10h2v4h4v3h-4v4h-2v-4h-4v-3h4z"/>
+</g>
+<g transform="translate(32 0)">
+<path fill="#4c4653" d="M8 7h4V3h7v4h6v5h4v8h-5v5h-6v4h-8v-4H5v-5H2v-7h4z"/>
+<path fill="#77707d" d="M10 8h4V5h4v5h5v4h4v5h-5v4h-5v4h-5v-4H7v-5H4v-5h6z"/>
+<path fill="#a99daa" d="M13 10h5v3h5v4h-5v4h-5v-4H9v-4h4z"/>
+</g>
+<g transform="translate(64 0)">
+<path fill="#402032" d="M16 1 29 8v16l-13 7L3 24V8z"/>
+<path fill="none" stroke="#eb6278" stroke-width="2" d="M16 4 26 10v12l-10 6L6 22V10z"/>
+<path fill="none" stroke="#ffd0d8" stroke-width="1" d="M16 8 22 12v8l-6 4-6-4v-8z"/>
+<path fill="#e34e68" d="M15 13h2v6h-2zM13 15h6v2h-6z"/>
+</g>
+<g transform="translate(96 0)">
+<path fill="none" stroke="#df536a" stroke-width="2" d="M16 2v8M16 22v8M2 16h8M22 16h8"/>
+<path fill="none" stroke="#f5cbd2" stroke-width="1" d="M16 7v4M16 21v4M7 16h4M21 16h4"/>
+<rect x="13" y="13" width="6" height="6" fill="none" stroke="#f2a5b2" stroke-width="1"/>
+<rect x="15" y="15" width="2" height="2" fill="#f7e6ea"/>
+</g>
+</svg>

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 32" shape-rendering="crispEdges">
-<rect x="9" y="9" width="26" height="13" fill="#4c6375"/><rect x="14" y="5" width="16" height="5" fill="#8296a4"/>
-<rect x="2" y="12" width="9" height="6" fill="#263d58"/><rect x="34" y="12" width="8" height="6" fill="#263d58"/>
-<rect x="17" y="12" width="11" height="6" fill="#182638"/><rect x="19" y="13" width="7" height="3" fill="#39a96b"/>
-<rect x="4" y="5" width="7" height="3" fill="#b9ddff"/><rect x="34" y="5" width="7" height="3" fill="#b9ddff"/>
-<rect x="15" y="22" width="4" height="7" fill="#6f8798"/><rect x="25" y="22" width="4" height="7" fill="#6f8798"/>
+<rect x="9" y="9" width="26" height="13" fill="#4c6375"/><rect x="14" y="5" width="16" height="5" fill="#8d8190"/>
+<rect x="2" y="12" width="9" height="6" fill="#28232e"/><rect x="34" y="12" width="8" height="6" fill="#28232e"/>
+<rect x="17" y="12" width="11" height="6" fill="#111017"/><rect x="19" y="13" width="7" height="3" fill="#d44760"/>
+<rect x="4" y="5" width="7" height="3" fill="#d9c2ca"/><rect x="34" y="5" width="7" height="3" fill="#d9c2ca"/>
+<rect x="15" y="22" width="4" height="7" fill="#5c505f"/><rect x="25" y="22" width="4" height="7" fill="#5c505f"/>
 </svg>
