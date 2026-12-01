@@ -654,7 +654,7 @@ function draw(){
   const bg=PIXEL_SPRITES.background;
   if(bg&&bg.complete&&bg.naturalWidth){
     const bgFrame=Math.floor(t*5)%5;
-    ctx.drawImage(bg,bgFrame*120,0,120,213,0,0,W,H);
+    ctx.drawImage(bg,bgFrame*100,0,100,178,0,0,W,H);
   }else{
     const layers=[{step:58,speed:.16,base:18,amp:18},{step:43,speed:.28,base:27,amp:24},{step:31,speed:.42,base:34,amp:30}];
     for(let layer=0;layer<layers.length;layer++){
@@ -749,8 +749,11 @@ function drawHero(x,y){
   const heroSprite=PIXEL_SPRITES.hero;
   if(heroSprite&&heroSprite.complete&&heroSprite.naturalWidth){
     if(state.aim.x<-.15)ctx.scale(-1,1);
-    ctx.drawImage(heroSprite,-21,-91,42,91);
+    const spriteBob=moving?Math.sin(state.walkPhase*2)*1.2:bob;
+    ctx.drawImage(heroSprite,-21,-91+spriteBob,42,91);
     if(barrier){
+      const fx=PIXEL_SPRITES.effects;
+      if(fx&&fx.complete&&fx.naturalWidth){ctx.globalAlpha=.42+.16*Math.sin(t*18);ctx.drawImage(fx,64,0,32,32,-28,-74,56,74);ctx.globalAlpha=1;}
       ctx.strokeStyle="#d94b62";ctx.globalAlpha=.55+.25*Math.sin(t*24);ctx.lineWidth=2;
       ctx.beginPath();ctx.ellipse(0,-43,25,48,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
     }
@@ -761,8 +764,7 @@ function drawHero(x,y){
     }
     ctx.restore();return;
   }
-  // MONAXIA: enhanced human, approximately 17 years old. White clothing is the main visual identity;
-  // armor is intentionally minimal and limited to small protective modules.
+  // MONAXIA: silver-haired heroine in a charcoal coat with crimson details; pixel art is loaded from the character atlas.
   ctx.fillStyle="#d94b62";ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(0,0,19+Math.sin(t*3)*1.2,0,Math.PI*2);ctx.strokeStyle="#d94b62";ctx.stroke();ctx.globalAlpha=1;
 
   // Hair and face.
