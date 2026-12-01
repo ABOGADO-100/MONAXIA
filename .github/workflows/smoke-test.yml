@@ -1,0 +1,33 @@
+name: MONAXIA browser smoke test
+
+on:
+  push:
+    branches: ["feature/wave-system-v0.3"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install test dependency
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start local server
+        run: python3 -m http.server 4173 >/tmp/monaxia-http.log 2>&1 &
+
+      - name: Run smoke test
+        run: npm run test:smoke
