@@ -3,16 +3,29 @@ const { chromium, devices } = require("playwright");
 async function assertModeStarted(page, mode) {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
   await page.locator(`[data-mode="${mode}"]`).click();
-  await page.waitForTimeout(100);
-  const state = await page.evaluate(() => ({
+  const intro = await page.evaluate(() => ({
     running: window.MONAXIA_API?.state?.running,
     mode: window.MONAXIA_API?.state?.mode,
-    menuHidden: document.getElementById("menu")?.classList.contains("hidden"),
-    controlsVisible: !document.getElementById("controls")?.classList.contains("hidden")
+    wave: window.MONAXIA_API?.state?.wave,
+    active: window.MONAXIA_API?.state?.waveActive,
+    announcementVisible: !document.getElementById("waveAnnouncement")?.classList.contains("hidden"),
+    controlsHidden: document.getElementById("controls")?.classList.contains("hidden"),
+    waveButtonExists: !!document.getElementById("waveBtn"),
+    hpFill: !!document.getElementById("hpFill"),
+    quickStats: ["quickAttack","quickRate","quickBulletSpeed","quickReload","quickAccuracy"].every(id=>!!document.getElementById(id))
   }));
-  if (!state.running || state.mode !== mode || !state.menuHidden || !state.controlsVisible) {
-    throw new Error(`${mode} did not start: ${JSON.stringify(state)}`);
+  if (!intro.running || intro.mode!==mode || !intro.announcementVisible || !intro.controlsHidden || intro.waveButtonExists || !intro.hpFill || !intro.quickStats) {
+    throw new Error(`${mode} wave intro/HUD did not initialize correctly: ${JSON.stringify(intro)}`);
   }
+  if(mode==="endless"&&(intro.wave!==1||intro.active))throw new Error("Endless mode should announce wave 1 before starting.");
+  await page.waitForFunction(()=>window.MONAXIA_API?.state?.waveActive===true,{timeout:3000});
+  const state=await page.evaluate(()=>({
+    running:window.MONAXIA_API.state.running,mode:window.MONAXIA_API.state.mode,
+    active:window.MONAXIA_API.state.waveActive,
+    controlsVisible:!document.getElementById("controls").classList.contains("hidden"),
+    announcementHidden:document.getElementById("waveAnnouncement").classList.contains("hidden")
+  }));
+  if(!state.running||state.mode!==mode||!state.active||!state.controlsVisible||!state.announcementHidden)throw new Error(`${mode} did not start automatically: ${JSON.stringify(state)}`);
 }
 
 async function testUpdateRate(page) {
@@ -240,10 +253,8 @@ async function testTouchControls(page) {
 }
 
 async function testShopAndWave(page) {
-  await page.locator("#waveBtn").click();
-  await page.waitForTimeout(80);
   const wave=await page.evaluate(()=>({number:window.MONAXIA_API.state.wave,active:window.MONAXIA_API.state.waveActive}));
-  if(wave.number!==1||!wave.active)throw new Error("Start wave failed: "+JSON.stringify(wave));
+  if(wave.number!==1||!wave.active)throw new Error("Automatic first wave failed: "+JSON.stringify(wave));
 
   await page.evaluate(() => {
     const s=window.MONAXIA_API.state;
@@ -278,6 +289,8 @@ async function testShopAndWave(page) {
   await page.locator("#shopBackBtn").click();
   await page.evaluate(()=>window.MONAXIA_API.applyUpgrade({key:"hp",level:1}));
   if(!(await page.locator("#upgradePanel").isHidden()))throw new Error("Modification selection did not close intermission.");
+  const next=await page.evaluate(()=>({wave:window.MONAXIA_API.state.wave,pending:window.MONAXIA_API.state.waveIntroPending,introVisible:!document.getElementById("waveAnnouncement").classList.contains("hidden"),controlsHidden:document.getElementById("controls").classList.contains("hidden")}));
+  if(next.wave!==2||!next.pending||!next.introVisible||!next.controlsHidden)throw new Error("Next wave did not auto-announce after upgrade: "+JSON.stringify(next));
 }
 
 async function testResultRanking(page) {
@@ -309,6 +322,8 @@ async function testResultRanking(page) {
 
     if(touch)await assertExclusivePanels(page);
     await assertModeStarted(page,"endless");
+    const hud=await page.evaluate(()=>({sp:document.getElementById("gold").textContent,hp:document.getElementById("hp").textContent,hpFill:document.getElementById("hpFill").style.width,stats:[...document.querySelectorAll("#quickStats b")].map(x=>x.textContent),levelLabels:[...document.querySelectorAll(".hud *")].some(x=>/^Lv\\.?\\s*\\d+$/i.test(x.textContent.trim())),waveLimit:[...document.querySelectorAll(".hud *")].some(x=>/\\/\\s*\\d+/.test(x.textContent))}));
+    if(!hud.sp||!hud.hp||!hud.hpFill||hud.stats.length!==5||hud.levelLabels||hud.waveLimit)throw new Error("HUD requirements failed: "+JSON.stringify(hud));
     await testUpdateRate(page);
     await testPixelAssets(page,label);
     if(touch)await testTouchControls(page);

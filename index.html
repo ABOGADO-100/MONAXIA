@@ -12,21 +12,39 @@
 <body>
 <main id="app">
 <header class="hud">
-  <div class="brand"><img class="brand-avatar" src="assets/pixel/portrait-mini.webp" alt=""><span>MONAXIA</span><small>NX-01 / ENHANCED HUMAN</small></div>
-  <div class="stats">
-    <span><span data-i18n="hud.sp">SP</span> <b id="gold">200</b></span>
-    <span><span data-i18n="hud.hp">HP</span> <b id="hp">100</b></span>
-    <span><span data-i18n="hud.wave">WAVE</span> <b id="wave">0</b></span>
-    <span><span data-i18n="hud.incoming">INCOMING</span> <b id="incoming">0</b></span>
-    <button id="statBtn" type="button" data-i18n="controls.stats">STATUS</button>
-    <button id="leaderboardBtn" type="button" data-i18n="leaderboard.title">RANKING</button>
-    <button id="settingsBtn" type="button" data-i18n="settings.title">SETTINGS</button>
+  <div class="hud-topline">
+    <div class="brand"><img class="brand-avatar" src="assets/pixel/portrait-mini.webp" alt=""><span>MONAXIA</span></div>
+    <nav class="hud-actions" aria-label="Game menu">
+      <button id="statBtn" type="button" data-i18n="controls.stats">STATUS</button>
+      <button id="leaderboardBtn" type="button" data-i18n="leaderboard.title">RANKING</button>
+      <button id="settingsBtn" type="button" data-i18n="settings.title">SETTINGS</button>
+    </nav>
+  </div>
+  <div class="hud-vitals">
+    <div class="hp-meter">
+      <div class="hp-meter-label"><span data-i18n="hud.hp">HP</span><b id="hp">100</b></div>
+      <div class="hp-track" role="progressbar" aria-label="HP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="hpFill"></i></div>
+    </div>
+    <div class="hud-counter"><span data-i18n="hud.sp">SP</span><b id="gold">200</b></div>
+    <div class="hud-counter"><span data-i18n="hud.wave">WAVE</span><b id="wave">0</b></div>
+  </div>
+  <div id="quickStats" class="quick-stats" aria-label="Player status">
+    <div><span data-i18n="hud.attack">ATK</span><b id="quickAttack">20</b></div>
+    <div><span data-i18n="hud.rate">ROF</span><b id="quickRate">50</b></div>
+    <div><span data-i18n="hud.bulletSpeed">BULLET</span><b id="quickBulletSpeed">50</b></div>
+    <div><span data-i18n="hud.reload">RELOAD</span><b id="quickReload">50</b></div>
+    <div><span data-i18n="hud.accuracy">ACCURACY</span><b id="quickAccuracy">50</b></div>
   </div>
 </header>
 
 <section class="screen-wrap">
   <canvas id="game" width="360" height="640" aria-label="MONAXIA game screen" draggable="false"></canvas>
   <div id="message" class="message hidden"></div>
+  <div id="waveAnnouncement" class="wave-announcement hidden" aria-live="assertive" aria-atomic="true">
+    <span data-i18n="hud.wave">WAVE</span>
+    <b id="waveAnnouncementNumber">1</b>
+    <small id="waveAnnouncementCaption" data-i18n="wave.starting">防衛開始</small>
+  </div>
 
   <section id="controls" class="controls hidden" aria-label="Game controls">
     <div class="touch-left">
@@ -38,7 +56,6 @@
         <span class="move-pad-half" data-direction="right">▶</span>
       </button>
     </div>
-    <button id="waveBtn" class="wave-btn" type="button" data-i18n="controls.startWave">START WAVE</button>
     <div class="touch-right">
       <button id="dodgeBtn" class="dodge-btn" type="button" data-i18n="controls.dodge">DODGE</button>
       <button id="fireBtn" class="fire-btn" type="button" data-i18n="controls.fire" aria-label="Aim and fire">AIM / FIRE</button>

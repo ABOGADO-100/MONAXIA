@@ -283,3 +283,51 @@ button:active{background:#3a1c29;color:#fff}
 #game:focus{outline:none}
 .upgrade{contain:layout paint}
 @media (max-width:700px){.brand-avatar{width:27px;height:27px}.stats b{color:#fff}}
+
+
+/* MONAXIA HUD: compact vitals and always-visible core parameters */
+.hud{height:auto!important;min-height:0!important;display:grid!important;grid-template-columns:1fr!important;align-items:stretch;padding:7px 9px!important;gap:5px!important;background:linear-gradient(180deg,#19161e,#0f0e14)!important;border:1px solid #55424e!important}
+.hud-topline{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.hud-topline .brand{font-size:12px;letter-spacing:2.5px}
+.hud-actions{display:flex;align-items:center;gap:4px}
+.hud-actions button{width:auto!important;margin:0!important;padding:4px 8px!important;font-size:8px;white-space:nowrap}
+.hud-vitals{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(48px,.58fr) minmax(58px,.7fr);align-items:center;gap:8px}
+.hp-meter{min-width:0;display:grid;gap:3px}
+.hp-meter-label{display:flex;align-items:center;justify-content:space-between;font-size:9px;letter-spacing:1px;color:#b8a9b4}
+.hp-meter-label b{font-size:12px;color:#fff}
+.hp-track{height:7px;overflow:hidden;background:#29202a;border:1px solid #5b3c4a;border-radius:3px}
+.hp-track i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#a82c47,#f06178);box-shadow:0 0 7px #e24b6688;transition:width .12s linear}
+.hud-counter{display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;min-width:0;padding:2px 3px;border-left:1px solid #473641}
+.hud-counter span{font-size:8px;letter-spacing:1px;color:#a99aa8}
+.hud-counter b{font-size:14px;line-height:1.1;color:#f3eaf0;font-variant-numeric:tabular-nums}
+.quick-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;min-width:0}
+.quick-stats>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;padding:3px 1px;background:#17141c;border:1px solid #3f333f;border-radius:3px}
+.quick-stats span{font-size:7px;letter-spacing:.3px;color:#a999a6;white-space:nowrap}
+.quick-stats b{font-size:10px;line-height:1.1;color:#f0e7ed;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wave-announcement{position:absolute;left:50%;top:50%;z-index:900;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:min(82%,300px);padding:18px 20px 16px;text-align:center;color:#f8eef2;background:linear-gradient(180deg,rgba(18,15,22,.96),rgba(8,8,13,.94));border:1px solid #9c4459;box-shadow:0 0 0 1px #1e151e,0 12px 42px #000b,0 0 24px #b83b5433;pointer-events:none;backdrop-filter:blur(3px)}
+.wave-announcement:not(.hidden){animation:waveAnnouncementIn 1.4s ease both}
+.wave-announcement>span{font-size:11px;letter-spacing:5px;color:#d69aa6}
+.wave-announcement>b{font-size:clamp(48px,15vw,76px);line-height:.98;font-weight:900;letter-spacing:2px;color:#fff;text-shadow:0 0 16px #e0526c88;font-variant-numeric:tabular-nums}
+.wave-announcement>small{font-size:9px;letter-spacing:3px;color:#e77b8d}
+.wave-announcement.is-boss{border-color:#f06a7e;box-shadow:0 0 0 1px #51212c,0 12px 42px #000b,0 0 32px #ef456455}
+.wave-announcement.is-boss>small{color:#ff9eac}
+@keyframes waveAnnouncementIn{0%{opacity:0;transform:translate(-50%,-46%) scale(.88)}14%{opacity:1;transform:translate(-50%,-50%) scale(1)}76%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-54%) scale(1.025)}}
+#waveBtn,.wave-btn{display:none!important}
+@media(max-width:700px){
+  .hud{padding:5px 6px!important;gap:4px!important}
+  .hud-topline .brand{font-size:10px;letter-spacing:1.5px}
+  .brand-avatar{width:25px;height:25px}
+  .hud-actions{gap:3px}
+  .hud-actions button{font-size:7px;padding:4px 5px!important}
+  .hud-vitals{grid-template-columns:minmax(0,1.8fr) minmax(43px,.55fr) minmax(52px,.65fr);gap:5px}
+  .hp-meter-label{font-size:8px}
+  .hp-meter-label b{font-size:11px}
+  .hp-track{height:6px}
+  .hud-counter span{font-size:7px}
+  .hud-counter b{font-size:12px}
+  .quick-stats{gap:2px}
+  .quick-stats>div{padding:3px 0}
+  .quick-stats span{font-size:6px}
+  .quick-stats b{font-size:9px}
+}
+@media(orientation:portrait) and (max-width:700px){.hud{min-height:0!important}.hud-actions button{min-height:24px}.wave-announcement{width:min(86%,310px);padding:16px 14px}}
