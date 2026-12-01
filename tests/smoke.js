@@ -184,6 +184,24 @@ async function dispatchTouch(page, selector, type, identifier, x, y) {
   }, { type, identifier, x, y });
 }
 
+async function testReferenceVisuals(page) {
+  await page.goto("http://127.0.0.1:4173/", {waitUntil:"networkidle"});
+  const title=await page.evaluate(()=>({
+    panel:!document.getElementById("menu").classList.contains("hidden"),
+    backdrop:!!document.querySelector(".title-backdrop img"),
+    character:!!document.querySelector(".title-character img"),
+    logo:document.querySelector(".title-logo")?.textContent.trim()
+  }));
+  if(!title.panel||!title.backdrop||!title.character||title.logo!=="MONAXIA")throw new Error("Reference title screen visual elements missing: "+JSON.stringify(title));
+  const enemyPaths=["enemy-kamikaze.svg","enemy-rifle.svg","enemy-fast.svg","enemy-heavy.svg","enemy-air.svg","enemy-elite.svg","enemy-bossH.svg","enemy-bossS.svg","enemy-bossM.svg"];
+  const dims=await page.evaluate(async(paths)=>{
+    const out={};
+    for(const p of paths){const img=new Image();img.src="assets/pixel/"+p;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject});out[p]=[img.naturalWidth,img.naturalHeight];}
+    return out;
+  },enemyPaths);
+  for(const [path,dim] of Object.entries(dims))if(dim[0]!==196||dim[1]!==196)throw new Error("Enemy asset is not 196x196: "+path+" "+dim);
+}
+
 async function testTouchControls(page) {
   await assertModeStarted(page, "endless");
   await page.evaluate(() => {
@@ -347,7 +365,7 @@ async function testResultRanking(page) {
     await testPixelAssets(page,label);
     if(touch)await testTouchControls(page);
     await testShopAndWave(page);
-    if(!touch){await testResultRanking(page);await testStoryAutoStart(page);}
+    if(!touch){await testResultRanking(page);await testStoryAutoStart(page);await testReferenceVisuals(page);}
 
     
     if(errors.length)throw new Error(label+" browser errors:\n"+errors.join("\n"));
