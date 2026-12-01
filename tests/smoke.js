@@ -15,6 +15,64 @@ async function assertModeStarted(page, mode) {
   }
 }
 
+async function testUpdateRate(page) {
+  const initial = await page.evaluate(() => {
+    const s = window.MONAXIA_API.state;
+    window.__smokeOriginalEnemies = s.enemies;
+    const template = s.enemies[0] || {};
+    s.enemies = Array.from({length:24}, (_,i) => ({
+      ...template,
+      type:"small", x:260+i, y:510, hp:1000, maxHp:1000, r:8,
+      defense:0, attack:1, speed:0, range:0, reward:0,
+      passedPlayer:true, attackCooldown:999, specialCooldown:999,
+      attackState:"idle", attackStateTimer:0, attackWindup:0,
+      chargeWarning:0, chargeInvulnerable:false, beamWarning:0,
+      swordWarning:0, thrustWarning:0, thrustTimer:0,
+      bossBeamWarning:0, bossThrustWarning:0, swordComboWarning:0,
+      swordComboCount:0, slashCount:0, dissipateTimer:undefined
+    }));
+    s.heroWeaponCooldown = 5;
+    return s.heroWeaponCooldown;
+  });
+  await page.waitForTimeout(250);
+  const result = await page.evaluate(() => {
+    const s = window.MONAXIA_API.state;
+    const remaining = s.heroWeaponCooldown;
+    s.enemies = window.__smokeOriginalEnemies;
+    delete window.__smokeOriginalEnemies;
+    return {remaining, count:s.enemies.length};
+  });
+  const elapsed = initial - result.remaining;
+  if (elapsed < 0.1 || elapsed > 0.5) {
+    throw new Error("Player update ran more or less than once per frame with multiple enemies: "+elapsed.toFixed(3)+"s");
+  }
+}
+
+async function testPixelAssets(page,label) {
+  const result = await page.evaluate(async () => {
+    const files=["city-frames.webp","hero-mini.webp","portrait-mini.webp","effects.svg",
+      "enemy-air.svg","enemy-heavy.svg","enemy-bossH.svg"];
+    const responses=await Promise.all(files.map(async file=>({
+      file,ok:(await fetch("assets/pixel/"+file)).ok
+    })));
+    const load=src=>new Promise((resolve,reject)=>{
+      const image=new Image();image.onload=()=>resolve({w:image.naturalWidth,h:image.naturalHeight});
+      image.onerror=()=>reject(new Error("Image failed: "+src));
+      image.src=src;
+    });
+    const [background,hero,portrait]=await Promise.all([
+      load("assets/pixel/city-frames.webp"),
+      load("assets/pixel/hero-mini.webp"),
+      load("assets/pixel/portrait-mini.webp")
+    ]);
+    return {responses,background,hero,portrait};
+  });
+  if(result.responses.some(x=>!x.ok))throw new Error(label+" pixel asset request failed: "+JSON.stringify(result.responses));
+  if(result.background.w!==500||result.background.h!==178)throw new Error(label+" background atlas has the wrong dimensions: "+JSON.stringify(result.background));
+  if(result.hero.w!==64||result.hero.h!==138)throw new Error(label+" heroine sprite has the wrong dimensions: "+JSON.stringify(result.hero));
+  if(result.portrait.w!==64||result.portrait.h!==64)throw new Error(label+" portrait has the wrong dimensions: "+JSON.stringify(result.portrait));
+}
+
 async function assertExclusivePanels(page) {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
   await page.locator("#menuLeaderboardBtn").click();
@@ -251,15 +309,13 @@ async function testResultRanking(page) {
 
     if(touch)await assertExclusivePanels(page);
     await assertModeStarted(page,"endless");
+    await testUpdateRate(page);
+    await testPixelAssets(page,label);
     if(touch)await testTouchControls(page);
     await testShopAndWave(page);
     if(!touch)await testResultRanking(page);
 
-    const assetChecks=await page.evaluate(async()=>{
-      const files=["hero.svg","city-background.svg","enemy-bossH.svg"];
-      return Promise.all(files.map(async file=>({file,ok:(await fetch("assets/pixel/"+file)).ok})));
-    });
-    if(assetChecks.some(asset=>!asset.ok))throw new Error(label+" pixel assets failed: "+JSON.stringify(assetChecks));
+    
     if(errors.length)throw new Error(label+" browser errors:\n"+errors.join("\n"));
     console.log(label+" test passed.");
     await page.close();
