@@ -209,3 +209,77 @@
 #app>.panel,#app>.stat-panel,#app>.story{z-index:200!important}
 #app>.hud{z-index:300!important}
 #app>.story{touch-action:pan-y;overscroll-behavior:contain}
+
+
+/* MONAXIA 0.5 — charcoal, silver and crimson pixel-art interface */
+:root{--white:#0b0b10;--blue:#c83e56;--blue2:#5d2938;--green:#db4c64;--yellow:#ee7887;--ink:#eee5eb;--line:#594653}
+html,body{background:#09090e;color:#eee5eb}
+#app{background:#0b0b10}
+button{background:#18161e;color:#eee5eb;border:1px solid #65515e;box-shadow:inset 0 0 0 1px #25202a}
+button:active{background:#3a1c29;color:#fff}
+.hud{background:linear-gradient(180deg,#18151d,#100f15);border:1px solid #5a4654;color:#eee5eb;box-shadow:0 2px 0 #08080c}
+.brand{color:#f3eaf0;gap:8px}
+.brand-avatar{width:30px;height:30px;object-fit:cover;border:1px solid #9b5364;border-radius:4px;image-rendering:pixelated;flex:none}
+.brand-mark{background:#a82d46;color:#fff}
+.brand small{color:#a494a1}
+.stats{color:#a99aa8}
+.stats b{color:#f3eaf0}
+.screen-wrap{background:#100e15;border:1px solid #4a3c49}
+#game{image-rendering:pixelated;image-rendering:crisp-edges}
+.message{background:#14121a;color:#f4e9ef;border:1px solid #bd435b;box-shadow:0 2px 0 #08080c}
+.panel{background:rgba(16,14,21,.96);border:2px solid #9e354d;color:#eee5eb;box-shadow:0 8px 22px #000b}
+.panel h1{color:#e85a70;text-shadow:0 0 12px #b7334d55}
+.title-kicker,.build-label,.upgrade-choice b{color:#e26076}
+.subtitle,.hint,.brand small,.stats{color:#a99aa8}
+.lore{color:#d2c5cf}
+.start-builds{background:#17141c;border:1px solid #624756}
+.build-btn{background:#211a24;border-color:#594453;color:#eee5eb}
+.build-btn.selected{background:#502131;border-color:#e15a70;color:#fff}
+#statBtn,#leaderboardBtn,#settingsBtn{background:#1b1720;border-color:#654b59;color:#eee5eb}
+#statBtn{border-color:#8b5363}
+#leaderboardBtn{border-color:#a34c5d}
+#settingsBtn{border-color:#665562}
+.controls button{background:#15131b;color:#f3eaf0;border-color:#845365;box-shadow:0 3px 0 #08080c}
+.barrier-btn{border-color:#c8465c;color:#ffbdc7}
+.subweapon-use-btn{border-color:#a96775;color:#ffd3d8}
+.dodge-btn{border-color:#8d5a70;color:#f0c7d2}
+.fire-btn{background:#3a1827;color:#ffe8ed;border-color:#e4526b;box-shadow:0 3px 0 #160a10}
+.move-pad{background:#13121a;color:#eee5eb;border-color:#865466;box-shadow:0 3px 0 #08080c}
+.move-pad-divider{background:#765261}
+.move-pad[data-active="left"] .move-pad-half[data-direction="left"],.move-pad[data-active="right"] .move-pad-half[data-direction="right"]{background:#6c263b;color:#fff}
+.wave-btn{background:#b7334c!important;color:#fff!important;border-color:#ed7183!important}
+.wave-btn:active{background:#7d2639!important}
+.story{background:rgba(18,16,23,.96);border-color:#8f4055;color:#eee5eb;box-shadow:0 5px 15px #0009}
+.story-label,.upgrade-head{color:#ef8797}
+.upgrade{background:rgba(11,10,15,.97);color:#eee5eb;backdrop-filter:none}
+.upgrade-head span,.upgrade-note,.shop-head span,.shop-message{color:#b4a5b0}
+.upgrade-choice{background:#1a1720;border-color:#65495a;color:#eee5eb}
+.upgrade-choice b{color:#f08091}
+.upgrade-choice span{color:#ddd0d8}
+.upgrade-choice em{color:#ffabb7}
+.shop-open-btn,.shop-back-btn{background:#632336!important;color:#fff!important;border-color:#d85c71!important}
+.shop-head{border-color:#624654}
+.shop-head b{color:#f5eaf0}
+.shop-head strong{color:#ffabb7}
+.shop-section h3{color:#e58a9a}
+.shop-item{background:#17141d!important;color:#eee5eb!important;border-color:#5d4654!important}
+.shop-item strong{color:#ffabb7}
+.shop-item-copy small{color:#ae9eaa}
+.shop-item.equipped{border-color:#c34a61!important;background:#2b1822!important}
+.shop-buy-label{color:#e68b9b}
+.shop-item:disabled{opacity:.48}
+.stat-panel{background:#16131b;color:#eee5eb;border-color:#8d4257;box-shadow:0 5px 15px #0009}
+.stat-head{color:#ef8b9c}
+.stat-row{border-color:#443641;color:#e8dce4}
+.stat-row .growth{color:#ee7887}
+.control-guide{background:#17141d;border-color:#594453}
+.control-guide h3{color:#ed7b8e}
+.guide-item{color:#e0d3dc}
+.guide-item kbd{background:#39202c;color:#fff;border:1px solid #805064}
+.panel-actions button,.upgrade-utility{background:#211922!important;color:#eee5eb!important;border-color:#765064!important}
+.settings-row,.leaderboard-row,.result-panel{color:#eee5eb}
+.settings-row{border-color:#493943}
+.leaderboard-submit input,.settings-row input{background:#100e15;color:#f4eaf0;border-color:#765264}
+#game:focus{outline:none}
+.upgrade{contain:layout paint}
+@media (max-width:700px){.brand-avatar{width:27px;height:27px}.stats b{color:#fff}}
