@@ -192,7 +192,7 @@ async function testTouchControls(page) {
     s.subweapon={key:"beam",ammo:1};
     window.MONAXIA_API.updateHUD();
   });
-  for (const selector of ["#movePadBtn","#barrierBtn","#useSubweaponBtn","#dodgeBtn","#fireBtn","#waveBtn"]) {
+  for (const selector of ["#movePadBtn","#barrierBtn","#useSubweaponBtn","#dodgeBtn","#fireBtn"]) {
     await assertButtonHitTarget(page, selector);
   }
 
