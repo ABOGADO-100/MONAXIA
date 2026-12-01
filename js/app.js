@@ -2,8 +2,9 @@
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;
 const PIXEL_SPRITES={};
 [
-  ["background","city-background.svg"],
-  ["hero","hero.svg"],
+  ["background","city-frames.webp"],
+  ["hero","hero-mini.webp"],
+  ["effects","effects.svg"],
   ["small","enemy-kamikaze.svg"],["medium","enemy-kamikaze.svg"],["large","enemy-heavy.svg"],
   ["ground","enemy-rifle.svg"],["slow","enemy-heavy.svg"],["fast","enemy-fast.svg"],
   ["air","enemy-air.svg"],["heavy","enemy-heavy.svg"],["eliteS","enemy-elite.svg"],["eliteM","enemy-fast.svg"],
@@ -24,15 +25,15 @@ const STAT_LABELS={hp:"HP",attack:"攻撃力",rate:"連射力",bulletSpeed:"弾�
 const STAT_KEYS=["hp","attack","rate","bulletSpeed","reload","accuracy"];
 const state=window.MONAXIA_STATE={mode:null,running:false,sp:200,kills:0,hp:100,maxHp:100,wave:0,enemies:[],shots:[],particles:[],spawnLeft:0,spawnTimer:0,waveActive:false,last:0,enhance:0,weapon:"assault",weaponPurchasedThisWave:false,subweaponPurchasedWave:0,subweapon:null,heroWeaponCooldown:0,heroWeaponAmmo:0,heroWeaponReload:0,aim:{x:1,y:0},firing:false,enemyProjectiles:[],enemyAttackTimer:0,abilities:{shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0},defense:{barrier:0,barrierActive:false,revivalLevel:0,revivalUsed:false},special:{nextWaveDouble:false,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}},playerStats:{...START_STATS},runStartStats:{...START_STATS},waveConfig:null,phaseIndex:0,phaseQueue:[],phaseElapsed:0,maxSimultaneous:5};
 const WEAPONS={
-  assault:{name:"アサルトライフル",short:"ASSAULT RIFLE",cost:800,rate:.18,damage:18,mag:30,range:150,bulletSpeed:250,spread:.06,reload:1.7,color:"#1e78d7"},
-  smg:{name:"サブマシンガン",short:"SUB MACHINE GUN",cost:700,rate:.09,damage:10,mag:40,range:105,bulletSpeed:230,spread:.14,reload:1.5,color:"#39a96b"},
-  machine:{name:"機関銃",short:"MACHINE GUN",cost:1200,rate:.055,damage:16,mag:60,range:145,bulletSpeed:280,spread:.16,reload:2.5,color:"#6f8798"},
-  shotgun:{name:"ショットガン",short:"SHOTGUN",cost:1000,rate:.55,damage:48,mag:8,range:95,bulletSpeed:210,spread:.32,pellets:6,reload:2.2,color:"#f0c84b"}
+  assault:{name:"アサルトライフル",short:"ASSAULT RIFLE",cost:800,rate:.18,damage:18,mag:30,range:150,bulletSpeed:250,spread:.06,reload:1.7,color:"#b83b54"},
+  smg:{name:"サブマシンガン",short:"SUB MACHINE GUN",cost:700,rate:.09,damage:10,mag:40,range:105,bulletSpeed:230,spread:.14,reload:1.5,color:"#d94b62"},
+  machine:{name:"機関銃",short:"MACHINE GUN",cost:1200,rate:.055,damage:16,mag:60,range:145,bulletSpeed:280,spread:.16,reload:2.5,color:"#5c505f"},
+  shotgun:{name:"ショットガン",short:"SHOTGUN",cost:1000,rate:.55,damage:48,mag:8,range:95,bulletSpeed:210,spread:.32,pellets:6,reload:2.2,color:"#ee7887"}
 };
 const SUBWEAPONS={
-  rocket:{name:"多連装ロケットランチャー",short:"MLRS",cost:4000,damage:260,shots:10,spread:.16,radius:34,homing:1.8,color:"#f0c84b"},
-  pile:{name:"パイルバンカー",short:"PILE BUNKER",cost:3500,damage:900,range:48,color:"#6f8798"},
-  beam:{name:"照射ビーム砲",short:"BEAM CANNON",cost:5000,damage:1500,range:999,duration:.35,color:"#39a96b"}
+  rocket:{name:"多連装ロケットランチャー",short:"MLRS",cost:4000,damage:260,shots:10,spread:.16,radius:34,homing:1.8,color:"#ee7887"},
+  pile:{name:"パイルバンカー",short:"PILE BUNKER",cost:3500,damage:900,range:48,color:"#5c505f"},
+  beam:{name:"照射ビーム砲",short:"BEAM CANNON",cost:5000,damage:1500,range:999,duration:.35,color:"#d94b62"}
 };
 const story=[
 ["DAY 01","都市防衛線。正体不明の無人兵器が、旧首都の居住区へ侵入を開始した。"],
@@ -56,7 +57,7 @@ const modSpecialLevels={nextWaveDouble:1,extraCandidates:1,reroll:1,appearanceUp
 function pickWeightedCategory(){const entries=Object.entries(MOD_WEIGHTS);let total=entries.reduce((s,[k,w])=>s+w,0),r=Math.random()*total;for(const [k,w] of entries){r-=w;if(r<=0)return k}return "STATUS";}
 function makeModificationChoices(count=4){const result=[];const seen=new Set();while(result.length<count){const category=pickWeightedCategory();const pool=MOD_CATEGORY[category].filter(k=>!seen.has(k)&&(k!=="revival"||!state.defense.revivalUsed));if(!pool.length)continue;const key=pool[Math.floor(Math.random()*pool.length)];seen.add(key);const level=key in MOD_VALUES?1+Math.floor(Math.random()*5):key in ABILITY_VALUES?1+Math.floor(Math.random()*5):1;result.push({key,level,category});}return result;}
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.hudUpdateClock=0;window.MONAXIA_INPUT_RESET?.();window.MONAXIA_LOOP_RESET?.();state.sp=200;state.kills=0;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.shots=[];state.enemyProjectiles=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.abilities={shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0};state.defense={barrier:0,barrierActive:false,revivalLevel:0,revivalUsed:false};state.moveLeft=false;state.moveRight=false;state.walkSpeed=92;state.moveVelocity=0;state.moveAccel=520;state.moveDecel=760;state.walkPhase=0;state.facing=1;state.focusPaused=false;state.worldScroll=0;state.special={nextWaveDoubleTarget:0,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}};state.playerStats={...build.stats};state.runStartStats={...build.stats};for(const key of Object.keys(MOD_VALUES))modLevels[key]=0;state.waveConfig=null;state.phaseIndex=0;state.weapon="assault";state.weaponPurchasedThisWave=false;state.subweaponPurchasedWave=0;state.subweapon=null;state.heroWeaponCooldown=0;state.heroWeaponAmmo=heroMagazineCapacity();state.heroWeaponReload=0;state.dodgeCooldown=0;state.dodgeTimer=0;state.moveLeft=false;state.moveRight=false;state.worldScroll=0;state.dodgeTimer=0;state.hurtTimer=0;state.barrierTimer=0;state.rearThreatCooldown=0;state.rearThreatCount=0;state.hitStop=0;state.screenShake=0;state.knockbackX=0;state.knockbackY=0;state.hitInvuln=0;state.moveVelocity=0;state.walkPhase=0;state.facing=1;state.focusPaused=false;state.aim={x:1,y:0};state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;window.MONAXIA_UI?.closeAll();$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");$("upgradeView").classList.remove("hidden");$("shopView").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
+function reset(mode){const build=STARTING_BUILDS[selectedBuild]||STARTING_BUILDS.standard;state.mode=mode;state.running=true;state.hudUpdateClock=0;PLAYER.x=48;PLAYER.y=510;window.MONAXIA_INPUT_RESET?.();window.MONAXIA_LOOP_RESET?.();state.sp=200;state.kills=0;state.hp=build.stats.hp;state.maxHp=build.stats.hp;state.wave=0;state.enemies=[];state.shots=[];state.enemyProjectiles=[];state.particles=[];state.spawnLeft=0;state.spawnTimer=0;state.waveActive=false;state.enhance=0;state.hero={power:1,armor:0,reactor:0,reflex:0};state.abilities={shootReduction:0,meleeReduction:0,hpRegen:0,onKillHeal:0,critRate:0,critDamage:0,penetration:0,burn:0,stun:0};state.defense={barrier:0,barrierActive:false,revivalLevel:0,revivalUsed:false};state.moveLeft=false;state.moveRight=false;state.walkSpeed=92;state.moveVelocity=0;state.moveAccel=520;state.moveDecel=760;state.walkPhase=0;state.facing=1;state.focusPaused=false;state.worldScroll=0;state.special={nextWaveDoubleTarget:0,extraCandidates:false,rerollUsed:0,appearanceAdjustments:{STATUS:0,ABILITY:0,DEFENSE:0,SPECIAL:0}};state.playerStats={...build.stats};state.runStartStats={...build.stats};for(const key of Object.keys(MOD_VALUES))modLevels[key]=0;state.waveConfig=null;state.phaseIndex=0;state.weapon="assault";state.weaponPurchasedThisWave=false;state.subweaponPurchasedWave=0;state.subweapon=null;state.heroWeaponCooldown=0;state.heroWeaponAmmo=heroMagazineCapacity();state.heroWeaponReload=0;state.dodgeCooldown=0;state.dodgeTimer=0;state.moveLeft=false;state.moveRight=false;state.worldScroll=0;state.dodgeTimer=0;state.hurtTimer=0;state.barrierTimer=0;state.rearThreatCooldown=0;state.rearThreatCount=0;state.hitStop=0;state.screenShake=0;state.knockbackX=0;state.knockbackY=0;state.hitInvuln=0;state.moveVelocity=0;state.walkPhase=0;state.facing=1;state.focusPaused=false;state.aim={x:1,y:0};state.phaseQueue=[];state.phaseElapsed=0;state.maxSimultaneous=5;window.MONAXIA_UI?.closeAll();$("menu").classList.add("hidden");$("gameOver").classList.add("hidden");$("controls").classList.remove("hidden");$("upgradePanel").classList.add("hidden");$("upgradeView").classList.remove("hidden");$("shopView").classList.add("hidden");updateHUD();if(mode==="story")showStory(0);else flash("ENDLESS MODE // DEFENSE ONLINE")}
 function showStory(i){
   if(i>=story.length){$("storyPanel").classList.add("hidden");return}
   const key="story.day"+String(i+1).padStart(2,"0");
@@ -653,7 +654,7 @@ function draw(){
   const bg=PIXEL_SPRITES.background;
   if(bg&&bg.complete&&bg.naturalWidth){
     const bgFrame=Math.floor(t*5)%5;
-    ctx.drawImage(bg,bgFrame*W,0,W,H,0,0,W,H);
+    ctx.drawImage(bg,bgFrame*120,0,120,213,0,0,W,H);
   }else{
     const layers=[{step:58,speed:.16,base:18,amp:18},{step:43,speed:.28,base:27,amp:24},{step:31,speed:.42,base:34,amp:30}];
     for(let layer=0;layer<layers.length;layer++){
@@ -663,7 +664,7 @@ function draw(){
         const h=cfg.base+((i*17+layer*23)%cfg.amp);
         ctx.fillStyle=layer===0?"#e2ebf1":layer===1?"#d5e2ea":"#cbdbe5";
         ctx.fillRect(x,118-h,cfg.step-5,h);
-        if(layer>0){ctx.fillStyle=layer===1?"#f0c84b":"#b9ddff";if(Math.sin(t*(1.1+layer*.25)+i)>0)ctx.fillRect(x+7,123-h,3,2);}
+        if(layer>0){ctx.fillStyle=layer===1?"#ee7887":"#f8c1ca";if(Math.sin(t*(1.1+layer*.25)+i)>0)ctx.fillRect(x+7,123-h,3,2);}
       }
     }
     for(let x=0;x<W;x+=16){const sx=x-(scroll%32);ctx.fillStyle=x%32?"#e8f0f5":"#dfe9ef";ctx.fillRect(sx,126,8,H-126)}
@@ -673,10 +674,10 @@ function draw(){
   // Right-side incoming indicators: enemies outside the viewport are telegraphed without revealing their exact position.
   const incomingEnemies=state.enemies.filter(e=>e.x>W);
   ctx.globalAlpha=.5+.15*Math.sin(t*2);
-  ctx.fillStyle="#d94b4b";ctx.fillRect(W-4,106,2,58);
-  for(let i=0;i<Math.min(4,incomingEnemies.length);i++){const yy=112+i*12;ctx.beginPath();ctx.moveTo(W-10,yy);ctx.lineTo(W-2,yy+4);ctx.lineTo(W-10,yy+8);ctx.strokeStyle="#d94b4b";ctx.lineWidth=2;ctx.stroke()}
+  ctx.fillStyle="#e44f67";ctx.fillRect(W-4,106,2,58);
+  for(let i=0;i<Math.min(4,incomingEnemies.length);i++){const yy=112+i*12;ctx.beginPath();ctx.moveTo(W-10,yy);ctx.lineTo(W-2,yy+4);ctx.lineTo(W-10,yy+8);ctx.strokeStyle="#e44f67";ctx.lineWidth=2;ctx.stroke()}
   ctx.globalAlpha=.35;
-  ctx.strokeStyle="#39a96b";ctx.lineWidth=1;
+  ctx.strokeStyle="#d94b62";ctx.lineWidth=1;
   // Compact aim indicator: the same direction used by the hold-to-fire control.
   if(state.running){
     ctx.globalAlpha=.22;
@@ -689,7 +690,7 @@ function draw(){
   const rearThreats=state.enemies.filter(e=>e.passedPlayer&&e.x<PLAYER.x);
   if(rearThreats.length){
     ctx.globalAlpha=.45+.15*Math.sin(t*5);
-    ctx.strokeStyle="#d94b4b";
+    ctx.strokeStyle="#e44f67";
     ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(4,100);ctx.lineTo(4,170);ctx.stroke();
     for(let i=0;i<Math.min(4,rearThreats.length);i++){
@@ -700,29 +701,37 @@ function draw(){
       ctx.lineTo(10,yy+8);
       ctx.stroke();
     }
-    ctx.fillStyle="#d94b4b";
+    ctx.fillStyle="#e44f67";
     ctx.font="bold 7px system-ui";
     ctx.fillText("REAR",7,94);
     ctx.globalAlpha=1;
   }
   // Defense-line marker keeps the protected left-side boundary readable while remaining non-blocking.
-  ctx.globalAlpha=.55;ctx.strokeStyle="#39a96b";ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(48,103);ctx.lineTo(48,167);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+  ctx.globalAlpha=.55;ctx.strokeStyle="#d94b62";ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(48,103);ctx.lineTo(48,167);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
   ctx.lineWidth=30;ctx.strokeStyle="#b8c8d2";ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);for(let i=1;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);ctx.stroke();
-  ctx.lineWidth=2;ctx.strokeStyle="#6f8798";ctx.stroke();
+  ctx.lineWidth=2;ctx.strokeStyle="#5c505f";ctx.stroke();
   drawBase(24,PLAYER.y);drawHero(PLAYER.x,PLAYER.y);
   for(const e of state.enemies)drawEnemy(e);
   for(const s of state.shots)drawShot(s);
-  for(const p of state.enemyProjectiles){ctx.fillStyle=p.kind==="missile"||p.kind==="interceptable"?"#f0c84b":p.kind==="beam"||p.kind==="tripleLaser"?"#39a96b":"#d94b4b";ctx.fillRect(p.x|0,p.y|0,p.kind==="beam"?6:3,p.kind==="beam"?2:3)}
+  for(const p of state.enemyProjectiles){ctx.fillStyle=p.kind==="missile"||p.kind==="interceptable"?"#ee7887":p.kind==="beam"||p.kind==="tripleLaser"?"#d94b62":"#e44f67";ctx.fillRect(p.x|0,p.y|0,p.kind==="beam"?6:3,p.kind==="beam"?2:3)}
   for(const p of state.particles){
     if(p.enemyBeam||p.enemySword){
-      ctx.save();ctx.strokeStyle=p.enemyBeam?"#39a96b":"#d94b4b";ctx.lineWidth=p.enemyBeam?5:4;ctx.globalAlpha=Math.max(0,p.life/(p.enemyBeam?.25:.2));ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.dx*(p.enemyBeam?700:48),p.y+p.dy*(p.enemyBeam?700:48));ctx.stroke();ctx.restore();
+      ctx.save();ctx.strokeStyle=p.enemyBeam?"#d94b62":"#e44f67";ctx.lineWidth=p.enemyBeam?5:4;ctx.globalAlpha=Math.max(0,p.life/(p.enemyBeam?.25:.2));ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.dx*(p.enemyBeam?700:48),p.y+p.dy*(p.enemyBeam?700:48));ctx.stroke();ctx.restore();
     }else if(p.beam){
-      ctx.save();ctx.strokeStyle="#39a96b";ctx.lineWidth=4;ctx.globalAlpha=Math.max(0,p.life/.35);ctx.beginPath();ctx.moveTo(PLAYER.x,PLAYER.y);ctx.lineTo(PLAYER.x+p.dx*700,PLAYER.y+p.dy*700);ctx.stroke();ctx.restore();
+      ctx.save();ctx.strokeStyle="#d94b62";ctx.lineWidth=4;ctx.globalAlpha=Math.max(0,p.life/.35);ctx.beginPath();ctx.moveTo(PLAYER.x,PLAYER.y);ctx.lineTo(PLAYER.x+p.dx*700,PLAYER.y+p.dy*700);ctx.stroke();ctx.restore();
     }else if(p.muzzle){
-      ctx.save();ctx.globalAlpha=Math.max(0,p.life/.08);ctx.fillStyle="#f0c84b";ctx.fillRect(p.x-3,p.y-3,6,6);ctx.restore();
+      const fx=PIXEL_SPRITES.effects;
+      ctx.save();ctx.globalAlpha=Math.max(0,p.life/.08);
+      if(fx&&fx.complete&&fx.naturalWidth)ctx.drawImage(fx,0,0,32,32,p.x-8,p.y-8,16,16);
+      else{ctx.fillStyle="#f38a97";ctx.fillRect(p.x-3,p.y-3,6,6);}
+      ctx.restore();
     }else if(p.hitSpark){
-      ctx.save();ctx.globalAlpha=Math.max(0,p.life/.12);ctx.strokeStyle=p.critical?"#f0c84b":"#eef4f8";ctx.lineWidth=p.critical?2:1;ctx.beginPath();ctx.moveTo(p.x-4,p.y);ctx.lineTo(p.x+4,p.y);ctx.moveTo(p.x,p.y-4);ctx.lineTo(p.x,p.y+4);ctx.stroke();ctx.restore();
-    }else{ctx.fillStyle="#f0c84b";ctx.fillRect(p.x|0,p.y|0,2,2)}
+      const fx=PIXEL_SPRITES.effects;
+      ctx.save();ctx.globalAlpha=Math.max(0,p.life/.12);
+      if(fx&&fx.complete&&fx.naturalWidth)ctx.drawImage(fx,0,0,32,32,p.x-8,p.y-8,16,16);
+      else{ctx.strokeStyle=p.critical?"#f38a97":"#f5eaf0";ctx.lineWidth=p.critical?2:1;ctx.beginPath();ctx.moveTo(p.x-4,p.y);ctx.lineTo(p.x+4,p.y);ctx.moveTo(p.x,p.y-4);ctx.lineTo(p.x,p.y+4);ctx.stroke();}
+      ctx.restore();
+    }else{ctx.fillStyle="#f38a97";ctx.fillRect(p.x|0,p.y|0,2,2)}
   }
   ctx.restore();
 }
@@ -742,19 +751,19 @@ function drawHero(x,y){
     if(state.aim.x<-.15)ctx.scale(-1,1);
     ctx.drawImage(heroSprite,-21,-91,42,91);
     if(barrier){
-      ctx.strokeStyle="#39a96b";ctx.globalAlpha=.55+.25*Math.sin(t*24);ctx.lineWidth=2;
+      ctx.strokeStyle="#d94b62";ctx.globalAlpha=.55+.25*Math.sin(t*24);ctx.lineWidth=2;
       ctx.beginPath();ctx.ellipse(0,-43,25,48,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
     }
-    if(hurt){ctx.globalAlpha=.28+.18*Math.sin(t*30);ctx.fillStyle="#d94b4b";ctx.fillRect(-13,-82,26,48);ctx.globalAlpha=1;ctx.fillStyle="#241a22";ctx.fillRect(-5,-69,4,2);ctx.fillRect(1,-69,4,2);}
+    if(hurt){ctx.globalAlpha=.28+.18*Math.sin(t*30);ctx.fillStyle="#e44f67";ctx.fillRect(-13,-82,26,48);ctx.globalAlpha=1;ctx.fillStyle="#241a22";ctx.fillRect(-5,-69,4,2);ctx.fillRect(1,-69,4,2);}
     if(state.heroWeaponReload>0){
-      ctx.fillStyle="#1e78d7";ctx.fillRect(-8,-27,16,2);
-      ctx.fillStyle="#39a96b";ctx.fillRect(-8,-27,16*reloadProgress,2);
+      ctx.fillStyle="#b83b54";ctx.fillRect(-8,-27,16,2);
+      ctx.fillStyle="#d94b62";ctx.fillRect(-8,-27,16*reloadProgress,2);
     }
     ctx.restore();return;
   }
   // MONAXIA: enhanced human, approximately 17 years old. White clothing is the main visual identity;
   // armor is intentionally minimal and limited to small protective modules.
-  ctx.fillStyle="#39a96b";ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(0,0,19+Math.sin(t*3)*1.2,0,Math.PI*2);ctx.strokeStyle="#39a96b";ctx.stroke();ctx.globalAlpha=1;
+  ctx.fillStyle="#d94b62";ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(0,0,19+Math.sin(t*3)*1.2,0,Math.PI*2);ctx.strokeStyle="#d94b62";ctx.stroke();ctx.globalAlpha=1;
 
   // Hair and face.
   ctx.fillStyle="#263b58";
@@ -763,13 +772,13 @@ function drawHero(x,y){
   ctx.fillRect(-9,-10,3,7);ctx.fillRect(7,-10,3,8);
   ctx.fillRect(8,-17,4,3);ctx.fillRect(11,-15,3,3);
   ctx.fillStyle="#f2c9ad";ctx.fillRect(-3,-16,6,7);
-  ctx.fillStyle="#102033";if(!hurt){ctx.fillRect(-2,-14,1,1);ctx.fillRect(1,-14,1,1)}else{ctx.fillRect(-2,-13,1,1);ctx.fillRect(1,-13,1,1);ctx.fillRect(-3,-15,2,1);ctx.fillRect(1,-15,2,1)}
-  ctx.fillStyle="#1e78d7";ctx.fillRect(-4,-10,8,2);
+  ctx.fillStyle="#100e15";if(!hurt){ctx.fillRect(-2,-14,1,1);ctx.fillRect(1,-14,1,1)}else{ctx.fillRect(-2,-13,1,1);ctx.fillRect(1,-13,1,1);ctx.fillRect(-3,-15,2,1);ctx.fillRect(1,-15,2,1)}
+  ctx.fillStyle="#b83b54";ctx.fillRect(-4,-10,8,2);
 
   // White clothing: a simple fitted jacket/tunic and trousers, not powered armor.
   ctx.fillStyle="#ffffff";ctx.fillRect(-7,-8,14,12);
   ctx.fillStyle="#eef4f8";ctx.fillRect(-5,-6,10,8);
-  ctx.fillStyle="#1e78d7";ctx.fillRect(-3,-5,6,2);
+  ctx.fillStyle="#b83b54";ctx.fillRect(-3,-5,6,2);
   ctx.fillStyle="#ffffff";ctx.fillRect(-5,3,10,4);
 
   // Small armor only at the shoulders, forearms and boots.
@@ -786,7 +795,7 @@ function drawHero(x,y){
   if(barrier){
     ctx.fillStyle="#ffffff";ctx.fillRect(-14,-4,3,10);
     ctx.fillStyle="#dbe6ed";ctx.fillRect(-15,5,3,2);
-    ctx.strokeStyle="#39a96b";ctx.globalAlpha=.55+.25*Math.sin(t*24);ctx.lineWidth=2;
+    ctx.strokeStyle="#d94b62";ctx.globalAlpha=.55+.25*Math.sin(t*24);ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(-18,1,12,Math.PI*.55,Math.PI*1.45);ctx.stroke();ctx.globalAlpha=1;
   }else{
     ctx.fillStyle="#ffffff";ctx.fillRect(-10,-3,3,9);ctx.fillRect(7,-3,3,9);
@@ -800,13 +809,13 @@ function drawHero(x,y){
   ctx.fillStyle="#c7d3dc";ctx.fillRect(-6+stride,16,5,2);ctx.fillRect(1-stride,16,5,2);
 
   // Enhancement interface / reactor and weapon.
-  ctx.fillStyle="#39a96b";ctx.globalAlpha=.4+.25*Math.sin(t*12);ctx.fillRect(-2,6,4,3);ctx.globalAlpha=1;if(hurt){ctx.fillStyle="#d94b4b";ctx.globalAlpha=.35+.2*Math.sin(t*30);ctx.fillRect(-10,-2,20,2);ctx.globalAlpha=1;}
-  ctx.strokeStyle="#39a96b";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(ax*22,ay*22);ctx.stroke();
-  ctx.fillStyle="#f0c84b";ctx.fillRect(7+recoil,-1,9,2);
+  ctx.fillStyle="#d94b62";ctx.globalAlpha=.4+.25*Math.sin(t*12);ctx.fillRect(-2,6,4,3);ctx.globalAlpha=1;if(hurt){ctx.fillStyle="#e44f67";ctx.globalAlpha=.35+.2*Math.sin(t*30);ctx.fillRect(-10,-2,20,2);ctx.globalAlpha=1;}
+  ctx.strokeStyle="#d94b62";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(ax*22,ay*22);ctx.stroke();
+  ctx.fillStyle="#ee7887";ctx.fillRect(7+recoil,-1,9,2);
   ctx.fillStyle="#ffffff";ctx.fillRect(14+recoil,-2,4,3);
   if(state.heroWeaponReload>0){
-    ctx.fillStyle="#1e78d7";ctx.fillRect(-5,-25,10,2);
-    ctx.fillStyle="#39a96b";ctx.fillRect(-5,-25,10*reloadProgress,2);
+    ctx.fillStyle="#b83b54";ctx.fillRect(-5,-25,10,2);
+    ctx.fillStyle="#d94b62";ctx.fillRect(-5,-25,10*reloadProgress,2);
   }
   ctx.restore();
 }
@@ -814,19 +823,19 @@ function drawBase(x,y){
   const t=performance.now()/1000;
   ctx.save();ctx.translate(x,y);
   ctx.fillStyle="#fff";ctx.fillRect(-13,-17,22,26);
-  ctx.fillStyle="#1e78d7";ctx.fillRect(-8,-13,12,7);
-  ctx.fillStyle="#39a96b";ctx.fillRect(-11,9,24,3);
-  ctx.fillStyle="#f0c84b";ctx.fillRect(-4,-5,4,4);
-  ctx.globalAlpha=.25+.15*Math.sin(t*3);ctx.strokeStyle="#39a96b";ctx.beginPath();ctx.arc(0,-4,18,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle="#b83b54";ctx.fillRect(-8,-13,12,7);
+  ctx.fillStyle="#d94b62";ctx.fillRect(-11,9,24,3);
+  ctx.fillStyle="#ee7887";ctx.fillRect(-4,-5,4,4);
+  ctx.globalAlpha=.25+.15*Math.sin(t*3);ctx.strokeStyle="#d94b62";ctx.beginPath();ctx.arc(0,-4,18,0,Math.PI*2);ctx.stroke();
   ctx.restore();
 }
 function drawEnemy(e){
   const t=performance.now(),pulse=.5+.5*Math.sin(t/120+(e.x+e.y)*.03);
-  if(e.selfDestructTimer!==null&&e.selfDestructTimer!==undefined){ctx.save();ctx.globalAlpha=.25+.35*pulse;ctx.strokeStyle="#d94b4b";ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,e.selfDestructRadius,0,Math.PI*2);ctx.stroke();ctx.restore();}
+  if(e.selfDestructTimer!==null&&e.selfDestructTimer!==undefined){ctx.save();ctx.globalAlpha=.25+.35*pulse;ctx.strokeStyle="#e44f67";ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,e.selfDestructRadius,0,Math.PI*2);ctx.stroke();ctx.restore();}
   if(e.attackWindup>0){
     const a=e.attackWindupAngle||Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);
     const pulse=.35+.3*Math.sin(t/45);
-    ctx.save();ctx.globalAlpha=pulse;ctx.strokeStyle=e.attackWindupType==="melee"?"#d94b4b":"#f0c84b";ctx.lineWidth=e.attackWindupType==="melee"?3:2;
+    ctx.save();ctx.globalAlpha=pulse;ctx.strokeStyle=e.attackWindupType==="melee"?"#e44f67":"#ee7887";ctx.lineWidth=e.attackWindupType==="melee"?3:2;
     if(e.attackWindupType==="melee"){
       const r=e.attackWindupRange||e.range||40;
       ctx.beginPath();ctx.arc(e.x,e.y,r,a-.55,a+.55);ctx.stroke();
@@ -836,12 +845,12 @@ function drawEnemy(e){
     }
     ctx.restore();
   }
-  if(e.beamWarning){const a=e.beamAngle||0;ctx.save();ctx.globalAlpha=.25+.2*pulse;ctx.strokeStyle="#39a96b";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*700,e.y+Math.sin(a)*700);ctx.stroke();ctx.restore();}
-  if(e.swordWarning||e.thrustWarning||e.chargeWarning>0){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);const len=e.chargeWarning>0?520:(e.thrustWarning?180:48);ctx.save();ctx.globalAlpha=.3+.25*pulse;ctx.strokeStyle="#d94b4b";ctx.lineWidth=e.chargeWarning>0?4:3;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*len,e.y+Math.sin(a)*len);ctx.stroke();ctx.restore();}
-  if(e.dissipateTimer!==undefined){ctx.save();ctx.globalAlpha=clamp(e.dissipateTimer/1.2,0,1);ctx.strokeStyle="#6f8798";ctx.setLineDash([3,3]);ctx.strokeRect(e.x-9,e.y-9,18,18);ctx.restore();}
+  if(e.beamWarning){const a=e.beamAngle||0;ctx.save();ctx.globalAlpha=.25+.2*pulse;ctx.strokeStyle="#d94b62";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*700,e.y+Math.sin(a)*700);ctx.stroke();ctx.restore();}
+  if(e.swordWarning||e.thrustWarning||e.chargeWarning>0){const a=Math.atan2(PLAYER.y-e.y,PLAYER.x-e.x);const len=e.chargeWarning>0?520:(e.thrustWarning?180:48);ctx.save();ctx.globalAlpha=.3+.25*pulse;ctx.strokeStyle="#e44f67";ctx.lineWidth=e.chargeWarning>0?4:3;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*len,e.y+Math.sin(a)*len);ctx.stroke();ctx.restore();}
+  if(e.dissipateTimer!==undefined){ctx.save();ctx.globalAlpha=clamp(e.dissipateTimer/1.2,0,1);ctx.strokeStyle="#5c505f";ctx.setLineDash([3,3]);ctx.strokeRect(e.x-9,e.y-9,18,18);ctx.restore();}
   const warningActive=e.attackWindup>0||e.beamWarning>0||e.swordWarning>0||e.thrustWarning>0||e.chargeWarning>0||e.bossBeamWarning>0||e.swordComboWarning>0||e.bossThrustWarning>0||e.selfDestructTimer!==null&&e.selfDestructTimer!==undefined;
   if(warningActive){
-    const warningColor=e.attackWindupType==="melee"||e.swordWarning||e.thrustWarning||e.bossThrustWarning||e.chargeWarning||e.swordComboWarning||e.selfDestructTimer!==null&&e.selfDestructTimer!==undefined?"#d94b4b":"#f0c84b";
+    const warningColor=e.attackWindupType==="melee"||e.swordWarning||e.thrustWarning||e.bossThrustWarning||e.chargeWarning||e.swordComboWarning||e.selfDestructTimer!==null&&e.selfDestructTimer!==undefined?"#e44f67":"#ee7887";
     ctx.save();ctx.globalAlpha=.55+.35*pulse;ctx.fillStyle=warningColor;ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText("!",e.x,e.y-12);ctx.restore();
   }
   const enemySprite=PIXEL_SPRITES[e.type]||PIXEL_SPRITES.ground;
@@ -852,24 +861,24 @@ function drawEnemy(e){
     const hpRatio=clamp(e.hp/e.maxHp,0,1);
     ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.passedPlayer?1:-1,1);
     ctx.drawImage(enemySprite,-width/2,-height/2,width,height);
-    ctx.fillStyle="#102033";ctx.fillRect(-width/2,-height/2-5,width,2);
-    ctx.fillStyle="#39a96b";ctx.fillRect(-width/2,-height/2-5,width*hpRatio,2);
+    ctx.fillStyle="#100e15";ctx.fillRect(-width/2,-height/2-5,width,2);
+    ctx.fillStyle="#d94b62";ctx.fillRect(-width/2,-height/2-5,width*hpRatio,2);
     ctx.restore();return;
   }
   const s=7+(e.type.startsWith("boss")?6:e.type.startsWith("elite")?3:e.type==="heavy"?2:0);
   ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.passedPlayer?1:-1,1);
-  ctx.fillStyle=e.armored?"#60798a":"#eef4f8";ctx.strokeStyle="#102033";ctx.lineWidth=1.5;
-  if(e.type==="small"||e.type==="medium"||e.type==="large"){ctx.rotate(Math.PI/4);ctx.fillRect(-s*.7,-s*.7,s*1.4,s*1.4);ctx.strokeRect(-s*.7,-s*.7,s*1.4,s*1.4);ctx.fillStyle="#d94b4b";ctx.fillRect(-2,-2,4,4);}
+  ctx.fillStyle=e.armored?"#60798a":"#eef4f8";ctx.strokeStyle="#100e15";ctx.lineWidth=1.5;
+  if(e.type==="small"||e.type==="medium"||e.type==="large"){ctx.rotate(Math.PI/4);ctx.fillRect(-s*.7,-s*.7,s*1.4,s*1.4);ctx.strokeRect(-s*.7,-s*.7,s*1.4,s*1.4);ctx.fillStyle="#e44f67";ctx.fillRect(-2,-2,4,4);}
   else if(e.type==="air"){ctx.fillRect(-s,-3,s*2,6);ctx.fillRect(-3,-s,s*.9,4);ctx.fillRect(3,-s,s*.9,4);ctx.strokeRect(-s,-3,s*2,6);}
-  else if(e.type==="fast"||e.type==="eliteM"){ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s,-s*.65);ctx.lineTo(-s,s*.65);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#f0c84b";ctx.fillRect(-2,-2,4,4);}
-  else if(e.type==="bossH"||e.type==="bossS"||e.type==="bossM"){ctx.fillRect(-s,-s*.7,s*2,s*1.4);ctx.strokeRect(-s,-s*.7,s*2,s*1.4);ctx.fillStyle=e.type==="bossS"?"#39a96b":"#1e78d7";ctx.fillRect(-3,-3,6,6);ctx.fillStyle="#6f8798";ctx.fillRect(-s-3,-3,3,6);ctx.fillRect(s,-3,3,6);}
-  else {ctx.fillRect(-s,-s*.65,s*2,s*1.3);ctx.strokeRect(-s,-s*.65,s*2,s*1.3);ctx.fillStyle="#1e78d7";ctx.fillRect(-3,-2,6,4);if(e.type==="heavy"||e.type==="eliteS"){ctx.fillStyle="#6f8798";ctx.fillRect(-s-2,-s*.45,3,s*.9);ctx.fillRect(s-1,-s*.45,3,s*.9);}}
-  ctx.fillStyle="#39a96b";ctx.fillRect(-s,-s-4,2*s*clamp(e.hp/e.maxHp,0,1),2);
+  else if(e.type==="fast"||e.type==="eliteM"){ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s,-s*.65);ctx.lineTo(-s,s*.65);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#ee7887";ctx.fillRect(-2,-2,4,4);}
+  else if(e.type==="bossH"||e.type==="bossS"||e.type==="bossM"){ctx.fillRect(-s,-s*.7,s*2,s*1.4);ctx.strokeRect(-s,-s*.7,s*2,s*1.4);ctx.fillStyle=e.type==="bossS"?"#d94b62":"#b83b54";ctx.fillRect(-3,-3,6,6);ctx.fillStyle="#5c505f";ctx.fillRect(-s-3,-3,3,6);ctx.fillRect(s,-3,3,6);}
+  else {ctx.fillRect(-s,-s*.65,s*2,s*1.3);ctx.strokeRect(-s,-s*.65,s*2,s*1.3);ctx.fillStyle="#b83b54";ctx.fillRect(-3,-2,6,4);if(e.type==="heavy"||e.type==="eliteS"){ctx.fillStyle="#5c505f";ctx.fillRect(-s-2,-s*.45,3,s*.9);ctx.fillRect(s-1,-s*.45,3,s*.9);}}
+  ctx.fillStyle="#d94b62";ctx.fillRect(-s,-s-4,2*s*clamp(e.hp/e.maxHp,0,1),2);
   ctx.restore();
 }
 function drawShot(s){
   if(s.type==="beam")return;
-  ctx.fillStyle=s.type==="hero"?activeWeapon().color:"#f0c84b";
+  ctx.fillStyle=s.type==="hero"?activeWeapon().color:"#ee7887";
   ctx.fillRect(s.x|0,s.y|0,s.type==="subRocket"?5:3,s.type==="subRocket"?5:3);
 }
 function updateHUD(){$("gold").textContent=Math.floor(state.sp);$("hp").textContent=Math.max(0,Math.ceil(state.hp));$("wave").textContent=state.wave;const incoming=state.enemies.filter(e=>e.x>W).length+state.phaseQueue.filter(e=>e.at>=state.phaseElapsed).length;$("incoming").textContent=incoming;$("shopSp").textContent=Math.floor(state.sp);$("barrierBtn").disabled=state.defense.barrier<=0;$("barrierBtn").classList.toggle("unavailable",state.defense.barrier<=0);$("useSubweaponBtn").disabled=!state.subweapon||state.subweapon.ammo<=0;$("useSubweaponBtn").classList.toggle("unavailable",!state.subweapon||state.subweapon.ammo<=0)}function flash(text){$("message").textContent=text;$("message").classList.remove("hidden");clearTimeout(flash.timer);flash.timer=setTimeout(()=>$("message").classList.add("hidden"),1300)}
