@@ -293,6 +293,25 @@ async function testShopAndWave(page) {
   if(next.wave!==2||!next.pending||!next.introVisible||!next.controlsHidden)throw new Error("Next wave did not auto-announce after upgrade: "+JSON.stringify(next));
 }
 
+
+async function testStoryAutoStart(page) {
+  await page.goto("http://127.0.0.1:4173/", {waitUntil:"networkidle"});
+  await page.locator('[data-mode="story"]').click();
+  if(!(await page.locator("#storyPanel").isVisible()))throw new Error("Story introduction did not appear.");
+  await page.locator("#storyNext").click();
+  const intro=await page.evaluate(()=>({
+    wave:window.MONAXIA_API.state.wave,
+    active:window.MONAXIA_API.state.waveActive,
+    pending:window.MONAXIA_API.state.waveIntroPending,
+    visible:!document.getElementById("waveAnnouncement").classList.contains("hidden"),
+    controlsHidden:document.getElementById("controls").classList.contains("hidden")
+  }));
+  if(intro.wave!==1||intro.active||!intro.pending||!intro.visible||!intro.controlsHidden)throw new Error("Story did not transition into the first wave announcement: "+JSON.stringify(intro));
+  await page.waitForFunction(()=>window.MONAXIA_API.state.waveActive===true,null,{timeout:3000});
+  const active=await page.evaluate(()=>({wave:window.MONAXIA_API.state.wave,controls:!document.getElementById("controls").classList.contains("hidden"),announcementHidden:document.getElementById("waveAnnouncement").classList.contains("hidden")}));
+  if(active.wave!==1||!active.controls||!active.announcementHidden)throw new Error("Story first wave did not begin automatically: "+JSON.stringify(active));
+}
+
 async function testResultRanking(page) {
   await page.evaluate(() => window.MONAXIA_FEATURES.result("defeat"));
   if (!(await page.locator("#resultPanel").isVisible())) throw new Error("Result panel did not open.");
@@ -322,13 +341,13 @@ async function testResultRanking(page) {
 
     if(touch)await assertExclusivePanels(page);
     await assertModeStarted(page,"endless");
-    const hud=await page.evaluate(()=>({sp:document.getElementById("gold").textContent,hp:document.getElementById("hp").textContent,hpFill:document.getElementById("hpFill").style.width,stats:[...document.querySelectorAll("#quickStats b")].map(x=>x.textContent),levelLabels:[...document.querySelectorAll(".hud *")].some(x=>/^Lv\\.?\\s*\\d+$/i.test(x.textContent.trim())),waveLimit:[...document.querySelectorAll(".hud *")].some(x=>/\\/\\s*\\d+/.test(x.textContent))}));
+    const hud=await page.evaluate(()=>({sp:document.getElementById("gold").textContent,hp:document.getElementById("hp").textContent,hpFill:document.getElementById("hpFill").style.width,stats:[...document.querySelectorAll("#quickStats b")].map(x=>x.textContent),levelLabels:[...document.querySelectorAll(".hud *")].some(x=>/^Lv[.]?[ ]*[0-9]+$/i.test(x.textContent.trim())),waveLimit:[...document.querySelectorAll(".hud *")].some(x=>x.textContent.includes("/"))}));
     if(!hud.sp||!hud.hp||!hud.hpFill||hud.stats.length!==5||hud.levelLabels||hud.waveLimit)throw new Error("HUD requirements failed: "+JSON.stringify(hud));
     await testUpdateRate(page);
     await testPixelAssets(page,label);
     if(touch)await testTouchControls(page);
     await testShopAndWave(page);
-    if(!touch)await testResultRanking(page);
+    if(!touch){await testResultRanking(page);await testStoryAutoStart(page);}
 
     
     if(errors.length)throw new Error(label+" browser errors:\n"+errors.join("\n"));
